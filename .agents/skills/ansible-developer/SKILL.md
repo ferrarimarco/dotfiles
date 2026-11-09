@@ -28,6 +28,13 @@ inventories that are idempotent, check-mode friendly, and data-driven.
   timer-triggered service that runs to completion, declare the state of the
   timer, not of the service: a `started` service that exits is started again,
   and reports `changed`, on every run.
+- **A virtual package name converges only through a single provider:** the apt
+  module treats a virtual name as installed only when exactly one providing
+  package exists and is installed; with several providing entries (two
+  architectures, two versions) it hands the name to `apt-get`, which selects the
+  installed provider and does nothing, and reports a change unread on every run.
+  Declare the real package; `apt-cache showpkg <name>` lists the providers under
+  "Reverse Provides".
 - **Fully qualified collection names:** always use FQCNs
   (`ansible.builtin.copy`, `community.general.parted`, `ansible.posix.mount`).
 - **Deployment gates and consumer endpoints must agree:** when a per-host flag
@@ -189,10 +196,14 @@ runs against unconfigured hosts:
 
 ## Mount Points and Network Filesystems
 
-- When a role pre-creates mount-point directories and also mounts over them, set
-  the directory's `owner`/`group` to match what the _mounted_ filesystem
-  presents (for CIFS, the `uid=`/`gid=` mount options); otherwise the ownership
-  task inspects the live mount on later runs and flaps trying to chown it.
+- When a role pre-creates mount-point directories and also mounts over them, or
+  manages directories on the mount, set `owner`, `group` and `mode` to match
+  what the _mounted_ filesystem presents: for a CIFS mount without Unix
+  extensions, the `uid=`, `gid=`, `dir_mode=` and `file_mode=` options, since
+  the protocol stores neither and `chmod` and `chown` report success without
+  effect (mount.cifs(8)); otherwise the task inspects the live mount on later
+  runs and flaps, or check mode predicts a change the real run never makes
+  (`dynperm` and `cifsacl` change this, so read the mount's options first).
 - For network mounts, include `_netdev` and `nofail` options so hosts boot
   cleanly when the file server is down, and prefer stable DNS names (backed by
   DHCP reservations) over raw addresses in `src`.

@@ -98,6 +98,10 @@ exit status.
 - An exporter or endpoint answering is not data present: check for the series or
   records its consumers rely on (a metrics exporter can answer scrapes with none
   of the series the alerts use).
+- A job that succeeds is not its input processed: after widening a backup set or
+  a job's inputs, list what the run produced (the snapshot's paths and a file
+  under each new one), since a sandboxed or permission-bound job skips a path it
+  cannot see and exits 0.
 - A message bus holding the right retained payloads is not the consumer having
   consumed them: read the consumer's own state store (its registry, its state
   database) before reporting the consumer healthy.

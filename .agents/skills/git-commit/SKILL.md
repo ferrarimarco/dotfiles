@@ -146,6 +146,10 @@ reserve it for a repository without them.
   commit only after the gate passes, and report the gate verdict together with
   the commit result.
 - One logical change per commit.
+- **Lint a commit that adds files before offering the push** when the
+  repository's linter reads tracked files only: the pre-commit lint never saw
+  them, so the commit's own lint run is the first, and a finding there is fixed
+  by amending before the push rather than by a commit after it.
 
 ## Concurrent Sessions
 

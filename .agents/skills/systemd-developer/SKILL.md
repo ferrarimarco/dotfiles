@@ -129,9 +129,13 @@ delivery mechanism (Ansible templates, NixOS modules, plain files).
 - A unit that "works until the first reboot" and then fails permanently is the
   classic symptom of runtime state (in `/run`) being referenced by a directive
   that requires the path to exist.
-- `ProtectHome=tmpfs` mounts read-only empty filesystems over home directories:
-  tools that write caches under `$HOME` (e.g., pip) degrade gracefully or need
-  `CacheDirectory=` plus an environment override.
+- `ProtectHome=` covers `/home`, `/root` and `/run/user` (systemd.exec(5)):
+  `true` makes them inaccessible and empty, so a job told to read a path there
+  sees it absent and may exit 0 having skipped it (a backup set widened into a
+  home directory); `read-only` is the value for a unit that reads them; `tmpfs`
+  mounts read-only empty filesystems over them, so tools that write caches under
+  `$HOME` (e.g., pip) degrade gracefully or need `CacheDirectory=` plus an
+  environment override.
 
 ## Timers
 
