@@ -130,11 +130,14 @@ reserve it for a repository without them.
   covers only the commit under review: create it and stop.
 - **Stage the exact paths of the approved commit**: never stage a directory
   wholesale when it may contain generated output or another session's work, and
-  confirm the staged diff stat matches the proposal before committing. Check it
-  with `git diff --staged --numstat --no-renames`: with `diff.renames = copies`
-  in the user's gitconfig, copy detection pairs a new generated file with a
-  similar file modified in the same change and reports the difference between
-  them as deletions.
+  confirm the staged diff stat matches the proposal before committing: compare
+  `git diff --cached --name-only` with the proposal's paths and stop on any
+  other path, which is another session's staged work and makes the commit go
+  through a temporary index. Check it with
+  `git diff --staged --numstat --no-renames`: with `diff.renames = copies` in
+  the user's gitconfig, copy detection pairs a new generated file with a similar
+  file modified in the same change and reports the difference between them as
+  deletions.
 - **Validate messages before proposing them**: when the repository lints commit
   messages, run each proposed message through that linter, with the repository
   configuration, before presenting the proposal. A lint run after committing
