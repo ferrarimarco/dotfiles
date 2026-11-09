@@ -51,6 +51,14 @@ delivery mechanism (Ansible templates, NixOS modules, plain files).
   gone. `systemctl show -p InvocationID --value <unit>` returns that run's ID,
   and `journalctl _SYSTEMD_INVOCATION_ID=<id>` after `journalctl --sync` returns
   its output without the manager's "Starting"/"Finished" lines.
+- Shutdown hooks: `systemd-shutdown` runs every executable in
+  `/usr/lib/systemd/system-shutdown/` (the only hook directory; an image may
+  ship without it, observed on Raspberry Pi OS Trixie, so a hook's installer
+  creates it) in parallel, with the action (`halt`, `poweroff`, `reboot` or
+  `kexec`) as the one argument, immediately before the action and after the
+  remaining file systems are unmounted, swap disabled and remaining processes
+  killed, so a hook relies on nothing but the root file system and must be an
+  executable file with an interpreter line (systemd-halt.service(8)).
 
 ## Dependencies and Triggers
 

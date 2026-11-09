@@ -9,7 +9,12 @@
   user to run with the `!` prefix (one-off), and, when the same class of command
   will recur, a Bash permission rule in the settings or a permission mode change
   so future approvals surface as prompts instead of denials. Never restructure
-  the command to slip past the denial.
+  the command to slip past the denial. A `!` command runs without a terminal
+  (observed on Claude Code 2.1.311: an `ssh` to an unknown host failed with
+  `ssh_askpass: exec(/usr/bin/ssh-askpass): No such file or directory` and "Host
+  key verification failed"): give it the non-interactive options its prompts
+  would need (an `accept-new` for a first SSH contact the user confirms, batch
+  flags), or it fails on the prompt.
 - Subagents inherit the session model unless the Agent tool call passes `model`.
   Apply the model-tier rule of `~/.agents/AGENTS.md` through that argument:
   `haiku` for the small tier, `sonnet` for the mid tier, `opus` for the top

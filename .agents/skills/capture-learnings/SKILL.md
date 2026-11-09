@@ -108,7 +108,8 @@ of a memory in step 3 is not a lesson and skips this filter. Discard:
 
 - one-off facts, or anything derivable from a repository's own code or docs;
 - anything already covered by existing instructions: search every destination in
-  step 5 (each skill's `references/` included) first, and extend the home found
+  step 5 (each skill's `references/` included, and for a project-routed rule the
+  project's guides its `AGENTS.md` points to) first, and extend the home found
   rather than opening a second one; a covering rule the session (or this run)
   failed to apply is a reachability gap, fixed by adding the check to the step
   where the agent was working;
@@ -142,7 +143,9 @@ in this priority order, never to both a skill and `AGENTS.md`:
 3. The global `~/.agents/AGENTS.md`, only for rules that apply across all
    projects and fit its existing sections.
 4. A new skill, only when a recurring task type has no home; propose its name
-   and description in the plan.
+   and description in the plan. Whether or not one is proposed, the plan names
+   the task types the session performed that no skill covers, so the decision is
+   visible and recurrence can be judged across runs.
 5. `~/.claude/CLAUDE.md`, only for rules specific to Claude Code.
 6. The project's operational artifacts (alert rules, runbooks, todo items,
    status tables), through the project's pipeline, when the lesson is a check or
@@ -166,8 +169,10 @@ this skill; the lesson itself takes its own route.
 - Check any claim about a tool's or module's behavior against its source or
   documentation at the version in use, separating what a CLI wrapper transforms
   from what the underlying tool or API returns, and name the responsible
-  component. Label an observed, undocumented behavior as observed, naming the
-  version and the check that confirms it.
+  component. The evidence is a source the run itself read: a reviewer's or a
+  subagent's summary of a document is a claim to check, not evidence. Label an
+  observed, undocumented behavior as observed, naming the version and the check
+  that confirms it.
 - Propose a workaround only after checking the tool for a native option.
 - Write a tendency as a tendency, with how to check the specific case, and gate
   a provider- or topology-specific check (such as separate credential and
@@ -195,9 +200,12 @@ The plan presented for approval must list:
 - the proposed edits, per target file: the proposed text as a unified diff hunk
   whose context lines show its placement, followed by one table row per hunk
   with two columns, its rationale (the session event or memory) and its evidence
-  (source file and version read, command run, or "expectation"); each finding
-  appears under one file only, a move as a hunk in the source and one in the
-  destination sharing one row, placed under the destination;
+  (source file and version read, command run, or "expectation"); a hunk that
+  extends an existing bullet states in its row that the bold lead still
+  describes the merged text and whether the rule is an absolute or a tendency
+  with its check; each finding appears under one file only, a move as a hunk in
+  the source and one in the destination sharing one row, placed under the
+  destination;
 - the memories to delete or rewrite afterward and the `MEMORY.md` lines to trim,
   as a table with two columns: the action and its rationale.
 
@@ -211,8 +219,9 @@ The plan presented for approval must list:
   written to the destination file, in the same apply step: delete the memory
   file and its `MEMORY.md` line, or rewrite a memory that keeps a remainder
   (state with no home in a repository, a private identifier) to hold only that
-  and note where the rest went. Leave the other memories untouched, apart from a
-  `MEMORY.md` line the plan trims.
+  and note where the rest went, then re-read it against the destination: a fact
+  the destination holds is removed, not repeated. Leave the other memories
+  untouched, apart from a `MEMORY.md` line the plan trims.
 - Check each repository's working tree before editing: defer or coordinate
   around uncommitted changes from other sessions, and when the active checkout
   holds an unrelated in-flight branch or pending changelist, apply in a separate

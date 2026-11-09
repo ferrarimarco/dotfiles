@@ -52,6 +52,17 @@
   new CLI, script, or service for a recurring workflow step, read the existing
   build rules, presubmit checks, CI workflows, and agent skills to see if one
   can carry it without adding another component to maintain.
+- **A stop action stays on its own supervisor's side:** end only the session the
+  unit opened. A process-pattern kill reaching into another host or supervisor
+  (see the Shell section) ends the named process and leaves its children, which
+  keep its descriptors and locks; the owning side clears its own stale state,
+  with a lock that records its process group and an age bound, and a kill of
+  that group.
+- **Map a vendored script's live path before patching it:** for a third-party
+  script a deployment runs in one mode, list the lines that mode executes and
+  weigh replacing the script with that path alone; fixes to the dead modes
+  change nothing the deployment runs, and a ShellCheck `disable=all` directive
+  hides the defects of the live ones.
 - **Express a cross-supervisor dependency in a native trigger:** when two
   supervisors share a dependency (systemd owning a mount, a container engine
   owning containers that bind it), declare it where one supervisor has native
@@ -87,11 +98,23 @@
   manager, or an option that silences the check (pip's Python requirement) is
   state that drifts from the host's release and a second package manager to
   maintain; move the host to a release that meets the requirement.
+- **Write for the release the fleet will run:** when a host is about to be
+  re-imaged onto a new release, a role targets that release only: no version
+  conditional keeps the old release working for a host that will not exist, and
+  nothing is applied to the host about to be wiped; verify the new release
+  through a rescue or test system, and record in the todo list which steps the
+  old host must avoid until the re-image.
 - **Propose detection with the change:** a plan for a feature or a fix in a
   project with monitoring names the alerts or probes that would catch the new
   component failing or lingering (a unit failed, a reachability probe, a state
   left on longer than its use), or states which existing rules cover it; a
   component no rule covers is a finding of the plan, not an afterthought.
+- **A timer-driven unit tends to flap below an alert's hold:** a unit its timer
+  restarts every few minutes is failed only between its exit and the next start,
+  so a rule with a `for` clause longer than that interval usually never fires
+  for it (check the interval against the `for` clause and the rule's evaluation
+  interval); cover such units with a range function over the interval, and keep
+  the sustained-failure rule for a unit whose timer stopped.
 - **Trim before review and name what is speculative:** before presenting an
   implementation, merge wrappers that exist only to call a one-line script and
   keep descriptions and docstrings to a line; then state which structure exists
@@ -122,6 +145,17 @@
 - Never execute destructive commands (e.g., `rm -rf`, `git push --force`,
   `git reset --hard`) or modify sensitive credentials without an explicit user
   directive.
+- **Never disable SSH host key checking:** `StrictHostKeyChecking=no` and a
+  throwaway known hosts file accept any key, a changed one included. For a host
+  the user confirms, connect once with `accept-new` into the real known hosts;
+  for a mismatch, find out why the key changed before touching the file.
+- **An SSH probe turns off the authentication methods that are on by default:**
+  to read a server's host keys or banner use `ssh-keyscan`, which authenticates
+  nothing; to read its algorithm lists use `ssh -vv` with
+  `PubkeyAuthentication=no`, `PasswordAuthentication=no`,
+  `KbdInteractiveAuthentication=no` and `BatchMode=yes` (which also refuses an
+  unknown host key instead of asking), since `ssh` otherwise offers every key
+  the agent holds and logs in wherever one is authorized.
 - **A cleanup that deletes reads its target from a dedicated variable:** a
   routine that empties a directory takes its path from a deployment-specific
   variable, never a general-purpose target a one-off call could point at live
@@ -287,6 +321,15 @@
   execution host (the Docker host for image builds) before builds, pulls, or
   test suites, and first when a step stalls or fails on a write (full disks
   surface as stalls or unrelated exit codes).
+- **A missing path on a new release names a consumer to find, not a directory to
+  create:** before creating a directory that the previous release shipped and
+  the new one lacks, read what consumes the path (the man page, `strings` on the
+  binary) and whether the release moved it; a directory nothing reads hides the
+  defect behind a green run.
+- **Build a log wait filter from a past occurrence:** before waiting on a log
+  for an event, read the exact lines a previous occurrence produced and match
+  those, together with the terminal failure states; a filter written from how
+  the tool should log misses the event and reports a timeout.
 - **A quiet step is not a hang:** before canceling a slow step, check the tool's
   progress signal, sample network and disk growth over several minutes, and set
   a bounded wait so a cached pull or download is not discarded mid-transfer.
@@ -363,6 +406,12 @@ Agent shells run Zsh with the user's profile.
   meant to be sourced (a shell profile fragment, a function library) leaves the
   three options out, since they would apply to the shell that sources it (an
   interactive shell then exits on the first failing command).
+- **`read` reports an empty input two ways:** from a here-string of an empty
+  variable (`read -r a b <<<"$out"`) it returns 0 with every variable empty,
+  while from a process substitution that printed nothing it returns 1 at EOF,
+  and neither form exposes the producer's exit status. Capture the producer's
+  output into a variable first (its failure then fires `errexit`) and test the
+  variable for emptiness before parsing it.
 - **An EXIT trap set inside a function runs without the function's locals:** on
   a normal return and on an `errexit` failure alike, the trap fires after the
   function's scope is gone, so `nounset` fails the trap on the first local it
