@@ -159,20 +159,25 @@ this skill; the lesson itself takes its own route.
 
 - Search the destination and the global instructions for overlapping or
   interacting rules, and for a term the new rule reuses with another meaning,
-  and propose a merge or rewrite of the accreted section instead of a new bullet
-  when its bold lead still describes the merged text (a lesson the lead does not
-  describe gets its own bullet beside it); resolve a contradiction with an
-  existing rule before the plan, by default in the new rule. Write each rule as
-  condition, mechanism, and action, with at most a parenthetical example; the
-  session narrative, its figures and dates included, stays in the plan's
-  rationale column.
+  and read the destination section whole, naming the bullets on the same
+  directive or topic: a new bullet on a directive or topic the section already
+  covers merges into that bullet, and an accreted section gets a rewrite instead
+  of a new bullet when its bold lead still describes the merged text (a lesson
+  the lead does not describe gets its own bullet beside it); resolve a
+  contradiction with an existing rule before the plan, by default in the new
+  rule. Write each rule as condition, mechanism, and action, with at most a
+  parenthetical example, and check it against the as-built design it touches (a
+  unit's comment, a role's documented decision) before proposing it; the session
+  narrative, its figures and dates included, stays in the plan's rationale
+  column.
 - Check any claim about a tool's or module's behavior against its source or
   documentation at the version in use, separating what a CLI wrapper transforms
   from what the underlying tool or API returns, and name the responsible
   component. The evidence is a source the run itself read: a reviewer's or a
-  subagent's summary of a document is a claim to check, not evidence. Label an
-  observed, undocumented behavior as observed, naming the version and the check
-  that confirms it.
+  subagent's summary of a document is a claim to check, not evidence; when the
+  tool's documentation is not installed, fetch it rather than write from the
+  observation. Label an observed, undocumented behavior as observed, naming the
+  version and the check that confirms it.
 - Propose a workaround only after checking the tool for a native option.
 - Write a tendency as a tendency, with how to check the specific case, and gate
   a provider- or topology-specific check (such as separate credential and
