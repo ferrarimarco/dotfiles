@@ -3,14 +3,16 @@ name: ansible-developer
 description: >-
   Develop declarative, idempotent Ansible roles, playbooks, and inventories. Use
   when the user asks to create, update, or debug Ansible code, roles, playbooks,
-  inventory variables, or when you need to develop Ansible automation.
+  templates, handlers, inventory variables, Ansible Vault references, check-mode
+  (`--check --diff`) predictions, idempotence failures, or Molecule tests, or
+  when you need to develop Ansible automation.
 license: MIT
 ---
 
 # Ansible Developer
 
-This skill provides expertise in developing Ansible roles, playbooks, and
-inventories that are idempotent, check-mode friendly, and data-driven.
+Develop Ansible roles, playbooks, and inventories that are idempotent,
+check-mode friendly, and data-driven.
 
 ## Core Principles
 
@@ -117,91 +119,23 @@ Some operations are too destructive or device-specific to converge automatically
   contains the exact documented creation command, so creation stays a deliberate
   manual act and the playbook fails loudly instead of guessing.
 
-## Check-Mode Friendliness
+## Check Mode, Containers, Templating, and Tests
 
-Design tasks so `--check --diff` runs cleanly and truthfully, including on first
-runs against unconfigured hosts:
+Read the reference for the work at hand:
 
-- Reads must run in check mode: `check_mode: false` on state-query tasks.
-- A later task that depends on a resource an earlier task would have created
-  must tolerate its absence in check mode: either scope `failed_when` to accept
-  the expected failure only in that case, or validate the **predicted** state
-  (derived from data that does exist) instead of skipping the check entirely.
-  Prefer predicting over skipping: a skipped verification hides drift. On a
-  fresh host the resource is often a package the run only predicts: a module
-  that needs a library to predict (`locale_gen` and `locales`; the Molecule
-  section has the library case), a file a package ships (`lineinfile` on
-  `sshd_config`), or a unit the `systemd` module cannot find (tolerate the
-  missing unit for a `stopped` state, or in check mode).
-- The same rule applied to writes: a write through `raw`, or through `command`
-  or `shell` without `creates` or `removes`, is skipped in check mode, so a
-  write gated on a computed difference leaves the check run silent. Pair it with
-  a report task, a `debug` printing the differing values with `changed_when` on
-  the same condition, so the check run shows the prediction and a converged
-  target reports no change (a real run then counts the change twice, which is
-  cosmetic).
-- Verify idempotency and check-mode cleanliness after changes: a real run
-  followed by a `--check --diff` run should report no changes.
-- Always run `--check --diff` before an apply and **review the predictions, not
-  just the exit status**: first confirm in the log that the intended task (and
-  its item) actually ran, because a clean run that never exercised the change
-  proves nothing; then root-cause unexpected `state: absent` or teardown
-  predictions (see Variable Precedence Traps) before applying. A declared change
-  missing from the predictions is usually a skipped item, or one dropped by
-  tags, `--limit`, or an empty loop list. Run with `-v` to see a skipped item's
-  `skip_reason` and `false_condition`, or read the task's `when` against the
-  item's fields: a `state` value no task matches (`present` where the task tests
-  `state == 'file'`) disables the entry silently and leaves the file on the host
-  as it was.
-- An **intended** `state: absent` prediction on a directory still needs a look
-  at the live directory's contents before the apply: a container bind mount can
-  keep instance state (device identity, databases) under a path that looks like
-  configuration, so the removal destroys state, not just config.
-- Gate a role's destructive tasks (for example, an exclusive `authorized_keys`
-  replacement in a bootstrap role) on host group or enablement variables, not on
-  tags: `--tags <x>,untagged` runs every role's untagged tasks across every play
-  and host in the invocation. Scoping the run to the narrowest playbook is the
-  default invocation and a secondary safeguard, not a substitute for the
-  variable gate.
-- A task carrying any tag is no longer `untagged`: a skip-marker tag (for
-  example `molecule-notest`) silently deselects the task from
-  `--tags <x>,untagged` runs, so deployment steps that depend on it (such as
-  restarting the services that read a changed configuration) quietly stop
-  happening in scoped runs. When such a task must still run there, pair the
-  marker with the `always` tag (`--skip-tags` beats `always`, so the test-skip
-  behavior survives).
-- **Check mode may not predict image pulls or container recreation:** `command`
-  tasks running `docker compose` are skipped in check mode, and
-  `community.docker.docker_compose_v2` runs `up --dry-run` (showing recreation,
-  not pulls). Before applying after a gap, compare each service's pinned image
-  with its running container's image
-  (`docker inspect --format '{{.Config.Image}}'`; a string match is conclusive
-  only for digest pins) and state which containers the apply will upgrade.
-- **Check with the tag scope the apply will use:** a full check on a host that
-  only ever received tag-scoped runs mixes the change under review with the
-  drift those runs never delivered, and the drift can be destructive (an
-  inventory-wide SSH hardening that locks out the access in use, a config file
-  removal). Read the full check separately, as a drift report, and apply with
-  the scoped check's predictions.
-- **A scoped check carries every unapplied commit in scope:** compare the
-  check's per-file diff with your hunks
-  (`git diff <base>..HEAD -- <rendered sources>` lists the rest, with the base
-  from the project's apply log or the user) and, before applying, present that
-  drift as the user's decision with its consequences (restarts, removals, the
-  alerts it will raise).
-- Know the check-mode artifacts: `ansible.builtin.get_url` always reports
-  `changed` in check mode because it cannot verify remote content without
-  downloading; confirm against the real run before treating it as drift.
-- Modules that write atomically (`ansible.posix.authorized_key`, `template`,
-  `copy`) rename a temporary file over the target, which replaces a symlink with
-  a regular file while check mode shows a diff against the link target. When
-  another system owns the file through that link (Proxmox links root's
-  `authorized_keys` into its cluster filesystem and re-merges it at every boot),
-  set the module's `follow: true` so it converges the link target, and leave the
-  target's directory to its owner (`manage_dir: false`); otherwise the owner
-  merges the stray file back later and the keys flap between runs and reboots.
-  Declare the entries that owner always re-adds (the node's own key) as part of
-  an exclusive set, instead of letting them come and go.
+- [references/check-mode.md](references/check-mode.md): before writing a task
+  that reads state, writes through `raw`, `command`, or `shell`, depends on a
+  resource an earlier task creates, is destructive, carries a tag, or writes a
+  file another system owns through a symlink; before a `--check --diff` run; and
+  when reading its predictions.
+- [references/containers.md](references/containers.md): before writing or
+  debugging tasks that manage Compose projects or containers, or a Compose file
+  or its template.
+- [references/templating.md](references/templating.md): before writing a `{{ }}`
+  expression with escapes, regular expressions, or list-building facts in YAML
+  scalars.
+- [references/molecule.md](references/molecule.md): before writing, running, or
+  debugging a Molecule test.
 
 ## Mount Points and Network Filesystems
 
@@ -249,89 +183,6 @@ runs against unconfigured hosts:
   rendered content of secret-bearing templates. Keep such logs in a location
   outside the repository and mask secret values when quoting from them.
 
-## Containerized Service Configuration
-
-- **Docker's restart policy never retries a failed start.** It covers a
-  container that stayed up for ten seconds and later stopped. A start that fails
-  leaves the container stopped until something runs `docker compose up` again. A
-  bind source Docker cannot create fails the start: a path under an immutable
-  mount point, or a bind declared with `create_host_path: false`. Otherwise
-  Docker creates the directory and the container starts on the bare mount point.
-- **Quotes in a Compose `environment:` list entry are literal.** Compose passes
-  `- KEY="value"` to the container with the quotes included (list form is not
-  shell syntax). When such a value keys something (a restic repository password,
-  an encryption key), the form the first run used is locked in, and every other
-  path that supplies the secret (a playbook, a one-off command) must reproduce
-  the literal exactly; confirm which form the key accepts before building on
-  either. New values use the map form (`KEY: value`) or an `env_file`, where the
-  parser handles quoting.
-- **A replaced bind-mounted file is invisible to the running container.**
-  Templating a single bind-mounted config file replaces its inode while the
-  container keeps the old one, so hot-reload endpoints reload stale content.
-  Restart the container instead of reloading, and verify the active config
-  through the service's API.
-
-## Testing with Molecule
-
-- **A wrapper that builds one image tag for tests and playbook runs races:** two
-  concurrent invocations with different build targets rebuild the same tag under
-  each other. Give the test target its own tag, or run them one at a time.
-- **Failures are layered:** a failing stage hides every failure after it. After
-  a fix, rerun until both converge and idempotence pass before reporting the
-  test as fixed, and expect defects that accumulated while the test was red.
-- **Minimal test images expose missing prerequisites:** a module may need a
-  Python library on the target that real hosts happen to have (for example,
-  `ansible.builtin.deb822_repository` needs `python3-debian`). Prefer the
-  module's own install option (`install_python_debian: true`, ansible-core 2.20
-  and later) at its first use over reordering tasks: the option acts only when
-  the library is missing.
-- **Enable a feature in the test inventory with a representative data item,**
-  not with the flag alone: a flag without its data (a modules list, a mounts
-  list) skips the loop that builds the feature's facts, so a code path only the
-  real inventory exercises stays green in CI while every real run fails.
-- **Check free space on the Docker data root before a run**
-  (`df -h "$(docker info --format '{{.DockerRootDir}}')"`): a full disk kills
-  the converge with "No space left on device" at an arbitrary task, and the
-  layered-failure rule then hides the real verdict.
-- **Installer-generated files are absent from test images:** a node's SSH key or
-  a product's state file exists only where the installer ran, so guard reads of
-  them with a `stat` and let the role converge without them.
-- **A task skipped by tags registers nothing:** unlike a task skipped by `when`,
-  it leaves its `register` variable undefined, so consumers need
-  `| default([])`.
-- Tag the tasks that download large artifacts, start workloads, or load kernel
-  modules (the test containers share the control machine's kernel) with
-  `molecule-notest`, which Molecule skips by default, and cover what they
-  validated with cheaper checks.
-- **One all-on instance tests no disabled branch and no check run:** add a
-  second platform with the features off (shared variables in the scenario's
-  `group_vars`, flags in `host_vars`), and put the `check` action before
-  `converge` in `scenario.test_sequence` so the fresh instances get the gate
-  every production apply goes through. The check run precedes every install, and
-  a module's own install option acts only in a real run, so a `prepare` playbook
-  installs what the image lacks and an installed host has (package lists, the
-  library the check needs, the SSH server).
-- **A play whose `hosts` pattern matches no instance tests nothing:** its roles
-  never run in CI and the log says only "skipping: no hosts matched"; put the
-  instance in the group with `groups:` on the platform, and read the log for
-  that line after adding a play.
-- An unset environment variable interpolates to null in `molecule.yml`, which
-  fails the schema validation for string fields: give optional variables a
-  default (`${VAR:-""}`).
-- The test mounts the working tree: don't edit the files under test while a run
-  is in progress.
-- **Put gated test data where the gate opens:** a role that acts only off the
-  root filesystem (a path checked with `findmnt`) skips its initialization,
-  service starts, and preflights when the test data sits on the instance's root
-  filesystem; place it on a path mounted separately in the test instance (check
-  with `findmnt` there; `/tmp` on some images and drivers) so the gated tasks
-  run in CI, and record the reason in the comment beside the path in the test
-  inventory.
-- When roles read secrets through plain variables that the inventory maps to
-  `vault_*` names, a test inventory sets those variables to literal placeholders
-  (`port: "1234"`) instead of mapping them to placeholder `vault_*` variables,
-  which nothing else would reference.
-
 ## Best Practices
 
 - Name every task descriptively; task names are the run's user interface.
@@ -351,7 +202,7 @@ runs against unconfigured hosts:
   restart. The validation needs root (`become` on the task) and host keys sshd
   can load: as another user it fails on a valid file with "no hostkeys
   available". Before the server package is installed there is no sshd to run,
-  which the check mode rules for a fresh host cover.
+  which the check mode reference covers for a fresh host.
 - **Keep SSH sessions alive through long tasks:** add
   `-o ServerAliveInterval=30 -o ServerAliveCountMax=3` to `ssh_common_args`
   (setting `ssh_args` replaces the `ControlMaster` and `ControlPersist`
@@ -391,24 +242,6 @@ runs against unconfigured hosts:
   it would take a package the list does not name. Pass package lists directly to
   `name`: the `ansible.builtin.apt` documentation notes that a `loop` processes
   each package individually and that passing the list is much more efficient.
-- An inline `{{ }}` expression gets its string literals as YAML left them, with
-  no escape processing of its own, while a `.j2` file's Jinja decodes `\n` and
-  `\t` (observed on ansible-core 2.21; check with a `debug` task on a sample).
-  So a `join('\n')` in a folded (`>-`) or literal (`|`) scalar produces one line
-  with a literal `\n` in it: write the scalar double-quoted so YAML performs the
-  escape, or keep the separator in a variable defined with a double-quoted
-  value. A backslash a filter must see (a regular expression group `\1`, a
-  systemd escape `\x2d`) is written `'\\1'` in a double-quoted scalar; in a
-  single-quoted scalar `"\\1"` arrives with both backslashes.
-- **No quote characters around a `{{ }}` expression inside a folded block:** a
-  whole-string scalar such as `"{{ expr }}"` is fine (YAML strips the quotes),
-  but a `>-` block whose content starts and ends with `"` hands the quotes to
-  Jinja, turning a list into its string representation so later list
-  concatenation fails with "can only concatenate list (not ...) to list" (this
-  is not a version change: ansible-core 2.17 fails the same way, and the literal
-  re-evaluation that 2.19 removed only ever applied to unquoted results). Check
-  a list-building fact with `{{ my_fact | type_debug }}` in a `debug` task right
-  after the `set_fact` (`list`, not `str`).
 - Prefer `systemd` units, timers, and handlers over cron entries and ad-hoc
   restarts; notify handlers from the tasks that change the relevant files.
 - **Checkov's `uri` HTTPS check reads the literal value:** `CKV2_ANSIBLE_1`

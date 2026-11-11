@@ -1,0 +1,64 @@
+# Testing with Molecule
+
+Read before writing, running, or debugging a Molecule test.
+
+- **A wrapper that builds one image tag for tests and playbook runs races:** two
+  concurrent invocations with different build targets rebuild the same tag under
+  each other. Give the test target its own tag, or run them one at a time.
+- **Failures are layered:** a failing stage hides every failure after it. After
+  a fix, rerun until both converge and idempotence pass before reporting the
+  test as fixed, and expect defects that accumulated while the test was red.
+- **Minimal test images expose missing prerequisites:** a module may need a
+  Python library on the target that real hosts happen to have (for example,
+  `ansible.builtin.deb822_repository` needs `python3-debian`). Prefer the
+  module's own install option (`install_python_debian: true`, ansible-core 2.20
+  and later) at its first use over reordering tasks: the option acts only when
+  the library is missing.
+- **Enable a feature in the test inventory with a representative data item,**
+  not with the flag alone: a flag without its data (a modules list, a mounts
+  list) skips the loop that builds the feature's facts, so a code path only the
+  real inventory exercises stays green in CI while every real run fails.
+- **Check free space on the Docker data root before a run**
+  (`df -h "$(docker info --format '{{.DockerRootDir}}')"`): a full disk kills
+  the converge with "No space left on device" at an arbitrary task, and the
+  layered-failure rule then hides the real verdict.
+- **Installer-generated files are absent from test images:** a node's SSH key or
+  a product's state file exists only where the installer ran, so guard reads of
+  them with a `stat` and let the role converge without them.
+- **A task skipped by tags registers nothing:** unlike a task skipped by `when`,
+  it leaves its `register` variable undefined, so consumers need
+  `| default([])`.
+- Tag the tasks that download large artifacts, start workloads, or load kernel
+  modules (the test containers share the control machine's kernel) with
+  `molecule-notest`, which Molecule skips by default, and cover what they
+  validated with cheaper checks. A tagged task that scoped runs
+  (`--tags <x>,untagged`) must still run also gets the `always` tag, since any
+  tag removes it from `untagged`.
+- **One all-on instance tests no disabled branch and no check run:** add a
+  second platform with the features off (shared variables in the scenario's
+  `group_vars`, flags in `host_vars`), and put the `check` action before
+  `converge` in `scenario.test_sequence` so the fresh instances get the gate
+  every production apply goes through. The check run precedes every install, and
+  a module's own install option acts only in a real run, so a `prepare` playbook
+  installs what the image lacks and an installed host has (package lists, the
+  library the check needs, the SSH server).
+- **A play whose `hosts` pattern matches no instance tests nothing:** its roles
+  never run in CI and the log says only "skipping: no hosts matched"; put the
+  instance in the group with `groups:` on the platform, and read the log for
+  that line after adding a play.
+- An unset environment variable interpolates to null in `molecule.yml`, which
+  fails the schema validation for string fields: give optional variables a
+  default (`${VAR:-""}`).
+- The test mounts the working tree: don't edit the files under test while a run
+  is in progress.
+- **Put gated test data where the gate opens:** a role that acts only off the
+  root filesystem (a path checked with `findmnt`) skips its initialization,
+  service starts, and preflights when the test data sits on the instance's root
+  filesystem; place it on a path mounted separately in the test instance (check
+  with `findmnt` there; `/tmp` on some images and drivers) so the gated tasks
+  run in CI, and record the reason in the comment beside the path in the test
+  inventory.
+- When roles read secrets through plain variables that the inventory maps to
+  `vault_*` names, a test inventory sets those variables to literal placeholders
+  (`port: "1234"`) instead of mapping them to placeholder `vault_*` variables,
+  which nothing else would reference.
