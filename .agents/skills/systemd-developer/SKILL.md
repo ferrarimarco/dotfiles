@@ -12,9 +12,9 @@ license: MIT
 
 # systemd Developer
 
-This skill provides expertise in authoring systemd units that are robust across
-reboots, properly sandboxed, and debuggable. It applies regardless of the
-delivery mechanism (Ansible templates, NixOS modules, plain files).
+Author systemd units that are robust across reboots, properly sandboxed, and
+debuggable, whatever the delivery mechanism (Ansible templates, NixOS modules,
+plain files).
 
 ## Execution Model
 

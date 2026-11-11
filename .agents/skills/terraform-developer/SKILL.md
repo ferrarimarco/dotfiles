@@ -3,14 +3,15 @@ name: terraform-developer
 description: >-
   Develop declarative Terraform configurations. Use when the user asks to
   create, update, or debug Terraform code, Terraform descriptors, Terraform
-  resources, Terraform modules, or when you need to develop Terraform code.
+  resources, Terraform modules, providers and `.terraform.lock.hcl`, a plan that
+  forces a replacement or restarts a machine, or a provider deprecation warning,
+  or when you need to develop Terraform code.
 license: MIT
 ---
 
 # Terraform Developer
 
-This skill provides expertise in developing Terraform configurations,
-descriptors, modules, resources.
+Develop Terraform configurations, descriptors, modules, and resources.
 
 ## Core Principles
 

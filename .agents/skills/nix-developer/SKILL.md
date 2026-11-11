@@ -2,16 +2,16 @@
 name: nix-developer
 description: >-
   Develop declarative Nix and NixOS configurations. Use when the user asks to
-  create, update, or debug Nix code, Nix development shells, Home Manager
-  setups, NixOS hosts, or reproducible environments, or you need to develop Nix
-  code.
+  create, update, or debug Nix code, flakes and `flake.lock`, Nix development
+  shells, Home Manager setups, NixOS hosts and modules, derivations, NixOS VM
+  tests (`nixosTest`), `nix fmt` or treefmt, or reproducible environments, or
+  you need to develop Nix code.
 license: MIT
 ---
 
 # Nix Developer
 
-This skill provides expertise in developing modern, reproducible Nix and NixOS
-configurations.
+Develop modern, reproducible Nix and NixOS configurations.
 
 ## Core Principles
 

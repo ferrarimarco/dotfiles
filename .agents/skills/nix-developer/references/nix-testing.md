@@ -3,6 +3,14 @@
 This guide explains how to design a modular, service-aware, auto-deriving
 integration testing framework in NixOS using `nixosTest`.
 
+## Contents
+
+- The Auto-Deriving Test Generator Pattern
+- Flake Autodiscovery of Tests
+- Developer Workflows and Debugging
+- Pure-Evaluation Mocking Pattern (Nix-Safe Mocking)
+- Build-Produced Values and Mock Images in Overrides
+
 ## 1. The Auto-Deriving Test Generator Pattern
 
 Instead of writing hardcoded test scripts and QEMU hardware options for every
