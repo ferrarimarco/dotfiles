@@ -170,25 +170,13 @@
     trailer linking its report), complete the review over the diff and that
     message, apply fixes, and format first.
 - **Expect concurrent sessions in the same checkout:** before staging,
-  committing, rebasing, or building generated output, check `git status` and
-  `git log` for changes you did not make, keep them out of your work, and report
-  them. Before a state-changing run that reads the working tree (a playbook
-  apply, deploy, or installed build), list others' uncommitted changes under the
-  paths it reads; run from a worktree at the reviewed commit, or coordinate with
-  peer sessions (wait for acknowledgement that nothing is in flight and notify
-  when done), falling back to asking the user. A run from a dirty tree carries
-  their work to the hosts, and is reported as such.
-- **Coordinate with peer sessions in the checkout:**
-  - Answer a peer's status query in one line (theme, edited paths, planned
-    applies).
-  - A defect a check reveals in a peer's area goes to that peer with the
-    evidence and proposed fix, instead of fixing it yourself, unless the user
-    directs otherwise.
-  - When a commit of yours carries a known defect or a pending fix, tell the
-    peer whose apply will carry it which commit and when the fix lands, so it
-    applies from the fixed tip or holds the apply.
-  - A peer's report that its run carried your change means verify on the hosts
-    that the change took effect, not re-apply.
+  committing, rebasing, building generated output, or a state-changing run that
+  reads the working tree (a playbook apply, deploy, or installed build), check
+  `git status` and `git log` for changes you did not make, keep them out of your
+  work, and report them. When there are any, when a peer session sends a
+  message, or when a check reveals a defect in a peer's area or in a commit of
+  yours a peer may apply, follow the procedure for coordinating sessions in a
+  shared checkout.
 - **Verify push state before reporting it:** `origin/<branch>` reflects only the
   last local fetch or push. Before listing unpushed commits or offering a
   pre-push review, check the remote tip

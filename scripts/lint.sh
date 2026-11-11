@@ -128,7 +128,7 @@ format_shfmt() {
 # which only a tokenizer can count. The ceiling for the global instructions is
 # this repository's own: they load in every session, so it is set at their
 # current size and an addition has to make room for itself.
-AGENTS_FILE_MAX_WORDS=3850
+AGENTS_FILE_MAX_WORDS=3750
 SKILL_BODY_MAX_LINES=500
 SKILL_BODY_MAX_WORDS=3500
 SKILL_DESCRIPTION_MAX_CHARACTERS=1024
