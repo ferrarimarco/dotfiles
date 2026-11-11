@@ -13,19 +13,23 @@ license: MIT
 # Create Skill
 
 Author new skills, improve or consolidate existing ones, and diagnose skills
-that misfire.
+that misfire. Before writing or restructuring a skill, read
+[references/skill-structure.md](references/skill-structure.md): it holds the
+directory layout, the frontmatter constraints, the description and body rules,
+and the size ceilings.
 
 ## Principles
 
 - The description decides whether the skill loads; the body decides what happens
   next. Write each for its reader.
-- Every line of `SKILL.md` costs context on each activation. Keep the file to
-  what the agent must do, push detail to `references/`, and prefer tightening
-  over growing: a fix that removes lines is a valid fix. When a repository keeps
-  per-skill contributor guidelines (such as `references/contributing.md`, linked
-  via a one-sentence pointer in `SKILL.md`), scope them strictly to what the
-  skill owns versus delegates and link to the repository's central contributor
-  guide for generic build, test, and evaluation workflows.
+- Every line of `SKILL.md` costs context on each activation, so add only what
+  the reader does not already know. A skill exists to fix recorded failures, so
+  a line that restates what the model does unprompted is removed, and a fix that
+  removes lines is a valid fix.
+- `SKILL.md` holds the path most runs take. A path only some runs take (a
+  variant, a rare case), and walkthroughs and code blocks, go to a `references/`
+  file for that subtopic (adding one when none exists), with a pointer in
+  `SKILL.md` that says when to read it.
 - One skill per task type; overlapping skills split the trigger and drift apart.
 - Skills do not depend on each other by name. When one needs another, describe
   the outcome in words that match the other skill's triggers.
@@ -35,14 +39,6 @@ that misfire.
   cases. All-caps ALWAYS and NEVER, rigid structures, and fixes that only
   satisfy the examples are warning signs: a skill runs across many prompts, and
   a model that understands the reason handles the ones you did not test.
-- Match the freedom of an instruction to the fragility of the step: prose
-  heuristics where several approaches work, a parameterized template where one
-  pattern is preferred, an exact command with nothing to add where the sequence
-  is fragile. Name one default and the condition that changes it, instead of
-  listing alternatives.
-- Bodies are timeless and use one term per concept: no date-conditional
-  instructions (retired behavior goes in a collapsed "Old patterns" section or
-  is dropped), and no synonyms for a tool, field, or action.
 - Ask the reader for a short explanation or a summary of the actions it took,
   never for its reasoning or thinking: a skill or tool description that asks the
   model to write out its reasoning can be declined by safety classifiers, and
@@ -96,30 +92,31 @@ extend it instead.
 
 ### 5. Establish the Baseline
 
-When tests are warranted, write two or three realistic prompts, the kind a user
-would type, with concrete context such as filenames and casual phrasing, and fix
-the success criteria for each. Run them against fresh subagents with no skill
-and record the specific failures: the skill exists to fix those, not to document
+When tests are warranted, write three realistic prompts, the kind a user would
+type, with concrete context such as filenames and casual phrasing, and fix the
+success criteria for each. Run them against fresh subagents with no skill and
+record the specific failures: the skill exists to fix those, not to document
 what the model already does.
 
 ### 6. Write the Skill
 
-Write the description following the Skill Description section below, and the
-other frontmatter fields and the body following the Skill Structure section,
-with the minimum content that fixes the recorded failures (or, without tests,
-the gaps found in step 1). For quality-critical output, build a feedback loop
-into the body: draft, validate against a script or a reference checklist, fix,
-repeat until clean; for batch or destructive work, have the skill's reader write
-a plan file and validate it before executing. When tests were written, run the
+Write the description, the other frontmatter fields, and the body following the
+structure reference, with the minimum content that fixes the recorded failures
+(or, without tests, the gaps found in step 1). When tests were written, run the
 with-skill side against the baseline from step 5 as the ablation test in
 improvement step 4.
+
+### 7. Validate
+
+Run the repository's linter and fix what it reports until it passes; where the
+repository checks size ceilings for skills, that run is the check.
 
 ## Skill Improvement Process
 
 Repeat steps 1 to 5 until the user is satisfied, the feedback comes back empty,
-or further iterations stop producing meaningful change. Every test subagent must
-report the skills it loaded and the steps it took, since the parent sees only
-its report.
+or further iterations stop producing meaningful change, then validate as in
+creation step 7. Every test subagent must report the skills and reference files
+it loaded and the steps it took, since the parent sees only its report.
 
 ### 1. Reproduce
 
@@ -130,38 +127,50 @@ anything.
 
 - Did not trigger: the description lacks the phrases the user wrote, is too
   generic, or exceeds the length limit; or the frontmatter did not parse (see
-  Skill Description). To locate the gap, run eight to ten queries that should
-  trigger and as many near misses against fresh subagents and read which ones
-  misfire. Near misses share the domain but need something else: for a systemd
-  skill, "write a cron entry for the nightly backup" is a near miss, while "my
-  backup timer never fires after a reboot" should trigger. Obvious negatives
-  test nothing.
+  the Description section of the structure reference). To locate the gap, run
+  eight to ten queries that should trigger and as many near misses against fresh
+  subagents and read which ones misfire. Near misses share the domain but need
+  something else: for a systemd skill, "write a cron entry for the nightly
+  backup" is a near miss, while "my backup timer never fires after a reboot"
+  should trigger. Obvious negatives test nothing.
 - Triggered but wrong: the body is ambiguous, misses a step, or contradicts a
   rule in an `AGENTS.md` file.
 
 ### 3. Fix the Smallest Thing
 
 Change only what explains the failure, preferring tightening or removing lines.
-Read what the test subagents did, not only what they produced, and drop
-instructions that send the model on unproductive work.
+When the change widens what the skill covers, verify that the description
+triggers on every task the body now covers, reconcile the purpose statement,
+directives, and workflow steps, and keep the repository's registration (such as
+a catalog entry) aligned. Read what the test subagents did, not only what they
+produced:
+
+- drop instructions that send the model on unproductive work;
+- a reference file no run opens is unneeded or its pointer does not say when to
+  read it;
+- a reference file every run opens belongs in `SKILL.md`.
 
 ### 4. Run an Ablation Test
 
 Launch two fresh (non-forking) subagents in parallel with the same
 self-contained prompt and judging criteria fixed in advance. The baseline
-invokes no skill when creating, or reads a pre-edit copy of `SKILL.md` from the
-scratchpad when improving, so the test measures the change. A skill whose run
-edits a version-controlled checkout (the agent configuration repository
-included) gets a Git worktree per arm, so the arms neither collide nor write
-into the real tree; one whose procedure stops for user approval gets that
-approval granted in the prompt in advance, on the condition that the arm writes
-its plan out before continuing, so the test still records the plan (arms have
-been observed to honor this; confirm it in each arm's report). Keep the change
-only if the new version is better against the criteria in a way you can name.
-Where the harness has no subagents, move the skill directory out of the skills
-tree temporarily and start a fresh session for each run (harnesses that
-enumerate skills at startup ignore mid-session moves). When the skill serves
-multiple models, run the pair on at least the smallest and the largest.
+invokes no skill when creating, or reads a pre-edit copy of the skill directory
+from the scratchpad when improving, so the test measures the change. Keep the
+change only if the new version is better against the criteria in a way you can
+name.
+
+- A skill whose run edits a version-controlled checkout (the agent configuration
+  repository included) gets a Git worktree per arm, so the arms neither collide
+  nor write into the real tree.
+- A skill whose procedure stops for user approval gets that approval granted in
+  the prompt in advance, on the condition that the arm writes its plan out
+  before continuing, so the test still records the plan (arms have been observed
+  to honor this; confirm it in each arm's report).
+- Where the harness has no subagents, move the skill directory out of the skills
+  tree temporarily and start a fresh session for each run (harnesses that
+  enumerate skills at startup ignore mid-session moves).
+- When the skill serves multiple models, run the pair on at least the smallest
+  and the largest.
 
 ### 5. Bundle Repeated Work
 
@@ -174,44 +183,3 @@ When two skills share triggers or content, merge into the more general one and
 retire the other: delete its directory, reverse its registration steps from the
 repository's `AGENTS.md`, and remove references to it across the remaining
 skills and instruction files.
-
-## Skill Description
-
-The description is the only part of the skill loaded before activation, so it
-alone decides whether the skill triggers.
-
-- Shape: one sentence on what the skill does, then "Use when" followed by
-  concrete triggers: the verbs and phrases users write, file types, situations,
-  and `/<name>` when the skill is user-invocable.
-- Write it as a `>-` folded block scalar, unquoted, so the multi-line value
-  parses as one string.
-- Models undertrigger. Make the description a little pushy: name the mentions
-  and situations that should activate it even when the user does not ask for it
-  by name.
-- All "when to use" information belongs here, none in the body.
-- Do not restate the body, list its steps, or name other skills.
-- Skills are consulted for tasks the model cannot handle in one step. A one-line
-  request may not trigger even a perfect description, so test triggering with
-  substantive prompts.
-- After writing, check that the harness lists the full description. Seeing only
-  the title means the frontmatter did not parse.
-
-## Skill Structure
-
-Follow [the structure reference](references/skill-structure.md) for the
-directory layout, every frontmatter field and its constraints, body content, and
-context budgets.
-
-- Body layout: one H1 with the skill title, a one- or two-sentence purpose
-  statement, then H2 sections, numbered for procedures and thematic for bodies
-  of expertise.
-- Imperative, concise prose and bullet lists.
-
-## References
-
-- [Agent Skills specification](https://agentskills.io/specification)
-- [Claude Agent Skills overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)
-- [Claude Agent Skills best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)
-- [Claude Code skills](https://code.claude.com/docs/en/skills)
-- [Antigravity skills](https://antigravity.google/docs/skills/)
-- [Anthropic skills repository](https://github.com/anthropics/skills)
