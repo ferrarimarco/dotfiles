@@ -12,254 +12,247 @@ license: MIT
 
 # Capture Learnings
 
-Turn what a session taught into durable, version-controlled instructions. The
-output is a set of tightened AGENTS.md files and skills, project state
-transferred from memories to the project's knowledge base, and a cleaned-up
-memory store; the process is analyze, verify, propose, wait for approval, apply,
-then review.
+Turn what a session taught into short, version-controlled rules, and leave every
+file the capture touches no larger than its ceiling. Terms: a signal is an event
+in the session, a lesson is a signal that passes the filter, a rule is the text
+written to a destination.
+
+```text
+- [ ] 1. Resolve the configuration layout
+- [ ] 2. Mine the session for signals
+- [ ] 3. Review saved memories (when a store exists)
+- [ ] 4. Filter the signals into lessons
+- [ ] 5. Route each lesson to one destination
+- [ ] 6. Write and verify each rule
+- [ ] 7. Present the plan and wait for approval
+- [ ] 8. Apply, format, and lint until clean
+- [ ] 9. Review (non-trivial changes), then test skill procedure changes
+```
 
 ## 1. Resolve the Configuration Layout
 
-Never assume where the dotfiles repository is checked out; resolve it at
-invocation time from the global instructions file, which every harness links:
+Never assume where the dotfiles repository is checked out; resolve it from the
+global instructions file, which every harness links:
 
 ```sh
 git -C "$(dirname "$(realpath ~/.agents/AGENTS.md)")" rev-parse --show-toplevel
 ```
 
-- `~/.agents/AGENTS.md`: global instructions loaded by all agents. Resolve with
-  `realpath ~/.agents/AGENTS.md`.
-- `~/.claude/CLAUDE.md`: Claude-specific entry point that references
-  `~/.agents/AGENTS.md` and holds only rules specific to Claude.
-- `<root>/.agents/skills`: one directory per skill, each with a `SKILL.md`.
-  `~/.claude/skills` links to it where Claude Code is installed; use
-  `realpath ~/.claude/skills` as a cross-check when it exists.
-- `<project>/AGENTS.md` and `<project>/.agents/skills`: project-specific rules
-  and skills in the repository being worked on, if present. If the project has
-  only a `CLAUDE.md` (or `.claude/skills`), treat it as the project file or
-  skills directory; if it includes another file, edit the included file.
-- Per-project memories: a store the harness manages for the current project, not
-  version-controlled and not shared across machines or agents. Locate it from
-  the harness's own context rather than by guessing a path; if the harness
-  announces no store, treat it as absent. Edit memories at their real
-  home-directory location. Claude Code announces the path in its system prompt
-  (`~/.claude/projects/<project>/memory/`), with `MEMORY.md` as the index and
-  one Markdown file per memory carrying `name`, `description`, and
-  `metadata.type` of `user | feedback | project | reference`.
+- `~/.agents/AGENTS.md`: global instructions loaded by all agents.
+- `~/.claude/CLAUDE.md`: references the global file and holds only rules
+  specific to Claude Code.
+- `<root>/.agents/skills`: one directory per skill. `~/.claude/skills` links to
+  it where Claude Code is installed; use `realpath ~/.claude/skills` as a
+  cross-check when it exists.
+- `<project>/AGENTS.md` and `<project>/.agents/skills`: rules and skills of the
+  repository being worked on. A project with only a `CLAUDE.md` or
+  `.claude/skills` uses those; when the file includes another, edit the included
+  file.
 
 For global configuration, edit only the resolved files inside the dotfiles
-checkout, or a worktree of that repository when step 8 calls for one. Never
-replace a symlink with a regular file, and never edit an unlinked copy under the
-home directory.
+checkout, or a worktree of it when step 8 calls for one. Never replace a symlink
+with a regular file, and never edit an unlinked copy under the home directory.
 
 ## 2. Mine the Session for Signals
 
-Review the conversation (including this capture run itself) for:
+Review the conversation, this capture run included, for:
 
 - user corrections, and rejected or interrupted tool calls;
 - questions the agent had to ask, mistakes caused by missing, ambiguous, or
   contradictory instructions, and workflow steps or environment quirks learned
   the hard way;
-- statements the agent made and corrected later, or disproved during this run
-  (an attribution, a count off the wrong listing, a "nothing changed"), with the
-  check that would have caught each one first;
+- statements the agent made and later corrected or disproved (an attribution, a
+  count off the wrong listing, a "nothing changed"), with the check that would
+  have caught each one first;
 - detection and recovery gaps: an incident monitoring missed or caught late, or
   a recovery a runbook step would have shortened (note whether the check existed
   before the fix, since a check added with the fix never saw the real failure);
 - test fixtures or CI matrices that never exercise a code path real data uses;
 - review gaps in code or document reviews: external reviewer or bot comments the
-  agent's review missed, delegated-review findings on the agent's output that
-  its self-check missed, and ad-hoc findings not yet covered by existing skills
-  or instructions;
-- later corrections to rules earlier capture runs wrote (shown in the target
-  file's commit history), which are signals about this skill's process as well
-  as the target.
+  agent's review missed, delegated-review findings its self-check missed, and
+  ad-hoc findings no skill or instruction covers;
+- later corrections to rules earlier capture runs wrote (the target file's
+  commit history shows them), which are signals about this skill's process too.
 
-Route lessons from this run itself (conventions looked up, rules rewritten after
-a check) and any signal kind that matched no bullet above or no destination in
-step 5 to this skill rather than dropping them.
+A signal about this run itself, or one that matches no bullet above or no
+destination in step 5, is kept as a signal for this skill rather than dropped.
 
 ## 3. Review Saved Memories
 
-Read the current project's `MEMORY.md` and every memory file it lists. If the
-memory directory or `MEMORY.md` does not exist, state that and skip this step.
+When the harness announces a memory store for the project, read
+[references/memories.md](references/memories.md) and classify every memory as it
+says. With no store, state that and skip this step.
 
-- **Promote** a memory that encodes a durable rule about how the agent should
-  work: typically `feedback` and `user` types, or `project` memories that state
-  standing policy rather than point-in-time status.
-- **Retire** a memory whose content no longer holds; list it in the plan for
-  deletion.
-- **Transfer** the project state a memory records (a rollout's progress, paused
-  work, incident history, measurements) to the project's knowledge base when the
-  project has one (status tables, todo items, guides): the store is unversioned
-  and every session rewrites it, so state kept there drifts from the repository.
-  Leave in the memory only what that repository must not hold (a private
-  identifier), with a pointer to where the rest went.
-- **Trim** a `MEMORY.md` line that carries state to a one-line pointer: the
-  index loads into every session.
-- **Keep** a memory that is machine-specific or an external reference
-  (`reference` type), and project state when the project has no knowledge base.
-  These are facts, not rules.
+## 4. Filter the Signals into Lessons
 
-## 4. Filter for Durability
+A lesson generalizes beyond the session. Discard:
 
-Propose only lessons that generalize beyond the session; state transferred out
-of a memory in step 3 is not a lesson and skips this filter. Discard:
+- one-off facts, and anything derivable from a repository's own code or docs;
+- generic good practice with no fact the agent lacked: the lesson is what was
+  not known, not the reminder to be careful;
+- anything existing instructions cover: search every destination in step 5 (each
+  skill's `references/` included, and for a project lesson the guides its
+  `AGENTS.md` points to) and extend the home found instead of opening a second
+  one. A covering rule the session (or this run) failed to apply is a
+  reachability gap, fixed by adding the check to the step where the agent was
+  working;
+- anything the session already wrote to a project's knowledge base (guides,
+  specifications, todo items), once verified that it landed where the next
+  change is written against, not only inside an incident's own section.
 
-- one-off facts, or anything derivable from a repository's own code or docs;
-- anything already covered by existing instructions: search every destination in
-  step 5 (each skill's `references/` included, and for a project-routed rule the
-  project's guides its `AGENTS.md` points to) first, and extend the home found
-  rather than opening a second one; a covering rule the session (or this run)
-  failed to apply is a reachability gap, fixed by adding the check to the step
-  where the agent was working;
-- anything the session already captured in a project's knowledge base (guides,
-  specifications, todo items): verify it landed where the next change is written
-  against (the reference pattern, guide, or convention list), not only inside an
-  incident's own section.
+Capture project lessons during the session, in the project's own knowledge base;
+propose the uncaptured ones alongside cross-project lessons, even when the
+project checkout is on an in-flight branch or pending changelist. Check the
+target files' recent history and working tree for capture edits from concurrent
+sessions, and reconcile instead of duplicating.
 
-Capture project-routed lessons during the session, in the project's own
-knowledge base, while the context is fresh; propose uncaptured project-specific
-lessons for `<project>/.agents/skills`, `<project>/AGENTS.md`, or project
-documentation alongside cross-project lessons, even when the project checkout is
-on an in-flight branch or pending changelist. Check the target files' recent
-history and working tree for capture edits from concurrent sessions, and
-reconcile instead of duplicating.
+## 5. Route Each Lesson to One Destination
 
-## 5. Route Each Finding
-
-Route each session finding and promoted memory to the first matching destination
-in this priority order, never to both a skill and `AGENTS.md`:
+Take the first destination that matches, never two:
 
 1. An existing skill for that task type: `<project>/.agents/skills/*` for a
-   repository-specific convention, or `<root>/.agents/skills/*` when it holds
-   across repositories, never both. When a lesson spans a technology skill and
-   an operational skill, the procedure goes in one of them only. Within a skill,
-   put walkthroughs and code blocks in the `references/` file for that subtopic
-   (adding one when none exists) and keep `SKILL.md` to a pointer. An agent that
-   skipped monitoring the project already had is an instruction gap, not a
-   monitoring gap.
+   repository-specific convention, `<root>/.agents/skills/*` when it holds
+   across repositories. A lesson spanning a technology skill and an operational
+   skill goes in one of them only.
 2. The project's `AGENTS.md`, for cross-task rules specific to one repository.
-3. The global `~/.agents/AGENTS.md`, only for rules that apply across all
-   projects and fit its existing sections.
+3. The global `~/.agents/AGENTS.md`, only for a rule that matters in a session
+   touching no particular technology, tool, or platform, and that fits an
+   existing section; the agent's own shell and scripts count, since every
+   session uses them. A rule that names any other technology belongs to its
+   skill, however widely it applies; with no skill for it, propose one (item 4),
+   or leave a single quirk in the plan's list of uncovered task types until it
+   recurs.
 4. A new skill, only when a recurring task type has no home; propose its name
-   and description in the plan. Whether or not one is proposed, the plan names
-   the task types the session performed that no skill covers, so the decision is
-   visible and recurrence can be judged across runs.
+   and description in the plan. Either way, the plan names the task types the
+   session performed that no skill covers, so recurrence can be judged across
+   runs.
 5. `~/.claude/CLAUDE.md`, only for rules specific to Claude Code.
 6. The project's operational artifacts (alert rules, runbooks, todo items,
-   status tables), through the project's pipeline, when the lesson is a check or
-   procedure the project should run rather than an agent rule. State transferred
-   out of a memory in step 3 goes here and nowhere else.
+   status tables, guides), through the project's pipeline, when the lesson is a
+   check or procedure the project should run rather than an agent rule. An agent
+   that skipped monitoring the project already had is an instruction gap, not a
+   monitoring gap.
 
-A defect in how a lesson was captured or routed is a separate finding, routed to
-this skill; the lesson itself takes its own route.
+Before writing the rule for a lesson routed to a skill, load the skill authoring
+procedure: it decides whether the text goes in `SKILL.md` or a reference file,
+what the edit must keep aligned (the description's triggers, the catalog entry),
+and how a procedure change is tested.
 
-## 6. Verify Each Proposed Rule
+A defect in how a lesson was captured or routed is a separate lesson for this
+skill; the lesson itself takes its own route. It amends the bullet of the step
+where the run was working, and adds a bullet only when none covers that check.
 
-- Search the destination and the global instructions for overlapping or
-  interacting rules, and for a term the new rule reuses with another meaning,
-  and read the destination section whole, naming the bullets on the same
-  directive or topic: a new bullet on a directive or topic the section already
-  covers merges into that bullet, and an accreted section gets a rewrite instead
-  of a new bullet when its bold lead still describes the merged text (a lesson
-  the lead does not describe gets its own bullet beside it); resolve a
-  contradiction with an existing rule before the plan, by default in the new
-  rule. Write each rule as condition, mechanism, and action, with at most a
-  parenthetical example, and check it against the as-built design it touches (a
-  unit's comment, a role's documented decision) before proposing it; the session
-  narrative, its figures and dates included, stays in the plan's rationale
-  column. Before placing a hunk, print the bullet that will follow it: a
-  neighbor that opens with a positional reference ("The same rule", "the bullet
-  above") binds to whatever precedes it, so the insertion goes elsewhere or the
-  neighbor gets a self-contained lead in the same hunk.
-- Check any claim about a tool's or module's behavior against its source or
-  documentation at the version in use, separating what a CLI wrapper transforms
-  from what the underlying tool or API returns, and name the responsible
-  component. The evidence is a source the run itself read: a reviewer's or a
-  subagent's summary of a document is a claim to check, not evidence; when the
-  tool's documentation is not installed, fetch it rather than write from the
-  observation. Label an observed, undocumented behavior as observed, naming the
-  version and the check that confirms it.
+## 6. Write and Verify Each Rule
+
+Write:
+
+- **Shape:** a bold lead, then the condition and the action. Add at most one
+  parenthetical example. In an always-loaded file (an `AGENTS.md`, `CLAUDE.md`)
+  add the mechanism only when the action looks wrong without it, and keep the
+  rule within about 40 words after the lead; a longer one moves its detail to a
+  skill reference. In a skill, keep the reason to a clause.
+- **Leave the session out:** its narrative, figures, dates, and hosts go in the
+  plan's rationale column and the commit message. An observed, undocumented
+  behavior keeps a parenthetical naming the version and the check that confirms
+  it.
+- **Merge before adding:** search the destination and the global instructions
+  for overlapping or interacting rules, and read the destination section whole.
+  A rule on a directive or topic the section already covers merges into that
+  bullet when its bold lead still describes the merged text, and gets its own
+  bullet otherwise. An accreted section gets a rewrite instead of a new bullet;
+  tighten what the edit makes redundant, and move out, in the same plan, a rule
+  of that section that fails the step 5 test for its file. Resolve a
+  contradiction with an existing rule, or a term reused with another meaning,
+  before the plan, by default in the new rule.
+- **Check the neighbor:** print the bullet that will follow the insertion. One
+  that opens with a positional reference ("The same rule", "the bullet above")
+  binds to whatever precedes it, so insert elsewhere or give it a self-contained
+  lead in the same hunk.
+- **Keep each file under its ceiling:** count each target's words before and
+  after, and run the size check of its repository's linter when there is one. A
+  net reduction is a valid outcome. An edit that leaves a file over the ceiling
+  its repository's linter enforces includes, in the same plan, the merge, move,
+  or deletion that brings it back under.
+
+Verify:
+
+- Check a claim about a tool's behavior against its source or documentation at
+  the version in use, read by this run: a reviewer's or subagent's summary is a
+  claim, not evidence. Separate what a CLI wrapper transforms from what the
+  underlying tool or API returns, name the responsible component, and fetch
+  documentation that is not installed.
+- Check the rule against the as-built design it touches (a unit's comment, a
+  role's documented decision).
 - Propose a workaround only after checking the tool for a native option.
 - Write a tendency as a tendency, with how to check the specific case, and gate
   a provider- or topology-specific check (such as separate credential and
   billing accounts) on the condition where it applies, never as a universal.
-- Scope workflow steps with non-trivial token or time cost (such as subagent
-  passes) to the cases where they pay off, skipping trivial work.
-- Test each rule against its motivating example and the neighboring case the
-  next agent meets (a second host behind the same probe, an unloaded unit, a
-  path present on only one ref or neither), running prescribed local commands on
-  a scratch fixture when practical; scope down or state the boundary of any rule
-  that silences, deletes, reports, or breaks more than its example.
-- Keep rules routed to the public dotfiles (`~/.agents/AGENTS.md` and
-  `<root>/.agents/skills/*`) generic, omitting internal corporate hostnames,
-  URLs, package names, identifiers, and wrapper-specific output tokens.
-- Follow the repository's skill conventions (`AGENTS.md`, `README.md`) when
-  creating or extending a skill: verify that `description` triggers on every
-  task the body covers, reconcile the purpose statement, directives, and
-  workflow steps when the scope widens, and keep the `README.md` catalog entry
-  aligned.
+- Scope steps with a token or time cost (subagent passes) to the cases where
+  they pay off.
+- Test the rule against its motivating example and the neighboring case the next
+  agent meets (a second host behind the same probe, an unloaded unit, a path
+  present on only one ref or neither), running prescribed commands on a scratch
+  fixture when practical; scope down or state the boundary of a rule that
+  silences, deletes, reports, or breaks more than its example.
+- Keep rules for the public dotfiles generic: no internal hostnames, URLs,
+  package names, identifiers, or wrapper-specific output tokens.
 
 ## 7. Present the Plan and Wait
 
-The plan presented for approval must list:
+Present the plan in this format and wait for approval:
 
-- the proposed edits, per target file: the proposed text as a unified diff hunk
-  whose context lines show its placement, followed by one table row per hunk
-  with two columns, its rationale (the session event or memory) and its evidence
-  (source file and version read, command run, or "expectation"); a hunk that
-  extends an existing bullet states in its row that the bold lead still
-  describes the merged text and whether the rule is an absolute or a tendency
-  with its check; each finding appears under one file only, a move as a hunk in
-  the source and one in the destination sharing one row, placed under the
-  destination;
-- the memories to delete or rewrite afterward and the `MEMORY.md` lines to trim,
-  as a table with two columns: the action and its rationale.
+````markdown
+### <target file> (<words before> → <words after>, ceiling <n or none>)
+
+```diff
+<unified diff hunk whose context lines show its placement>
+```
+
+| Hunk   | Rationale                 | Evidence                                                 |
+| ------ | ------------------------- | -------------------------------------------------------- |
+| <lead> | <session event or memory> | <source and version read, command run, or "expectation"> |
+
+### Memories
+
+| Memory | Action | Rationale |
+| ------ | ------ | --------- |
+
+### Task types no skill covers
+````
+
+- Each lesson appears under one file. A move is a hunk in the source and one in
+  the destination sharing one row, placed under the destination.
+- The row of a hunk that extends a bullet states that the bold lead still
+  describes the merged text, and whether the rule is an absolute or a tendency
+  with its check.
 
 ## 8. Apply the Approved Plan
 
-- Edit in place in the target file's imperative, concise style, giving unrelated
-  lessons in the same section their own bullet with a bold lead and no
-  positional reference to a neighbor ("the bullet above"). A net line-count
-  reduction is a valid outcome.
-- Remove a promoted or transferred memory only after its rule or state is
-  written to the destination file, in the same apply step: delete the memory
-  file and its `MEMORY.md` line, or rewrite a memory that keeps a remainder
-  (state with no home in a repository, a private identifier) to hold only that
-  and note where the rest went, then re-read it against the destination: a fact
-  the destination holds is removed, not repeated, and the commit history counts
-  as a destination for what it records. Re-read the memory's `MEMORY.md` line
-  with it. Leave the other memories untouched, apart from a `MEMORY.md` line the
-  plan trims.
-- Check each repository's working tree before editing: defer or coordinate
-  around uncommitted changes from other sessions, and when the active checkout
-  holds an unrelated in-flight branch or pending changelist, apply in a separate
-  worktree or workspace unless the user directs folding the edits into it.
+- Check each repository's working tree first: defer or coordinate around other
+  sessions' uncommitted changes, and when the checkout holds an unrelated
+  in-flight branch or pending changelist, apply in a separate worktree or
+  workspace unless the user directs folding the edits into it.
+- Edit in place, in the target file's style, giving unrelated lessons in one
+  section their own bullet, with no positional reference to a neighbor ("the
+  bullet above").
+- Handle memories as [references/memories.md](references/memories.md) says, in
+  the same apply step as the rule or state they hold.
 - Route edits to a project's own files through that repository's validation
-  pipeline and commit conventions; dotfiles edits follow the dotfiles flow. Run
-  the formatter before review and inspect its diff (a rewrite beyond the edited
-  lines, such as a list turned loose by a stray empty line, is a structural
-  defect to fix), then run the repository's linter and verify any automatic fix
-  in context.
-- A change to a skill's procedure that claims a new behavior (a step now
-  reached, a plan now proposed) is verified by a skill ablation test (the
-  pre-edit against the post-edit skill on one seeded prompt, criteria fixed
-  first) after the review below has landed its fixes and before the commit is
-  proposed, not by argument; a fact or wording edit needs no run.
+  pipeline and commit conventions; dotfiles edits follow the dotfiles flow.
+- Run the formatter and inspect its diff: a rewrite beyond the edited lines (a
+  list turned loose by a stray empty line) is a structural defect to fix. Then
+  run the linter, fix what it reports, and repeat until it passes, verifying any
+  automatic fix in context.
 
-After applying a non-trivial change (new rules, rewritten sections, or a new
-skill), have a fresh subagent or the harness's code review check the diff across
-every edited repository (including runbooks and todo items) against steps 6 and
-8, the tool's source or docs at the version in use, and, where existing rules
-were merged or rewritten, for qualifiers, conditions, scope, and version
-evidence the rewrite dropped. The brief asks the reviewer to tag each finding
-with the step 6 or step 8 rule it violates, if any. A tagged finding is a
-capture defect whatever its severity, since the rule existed and the run skipped
-it; an untagged finding about the lesson's substance is a lesson defect. Fix
-both in the target file, then propose the capture defects as a follow-up plan
-for this skill in the step 7 format, with the review log as evidence and the
-check added to the step where the run was working, as step 4 prescribes,
-awaiting approval. The review report is the only record of these defects, since
-the fix lands before any commit and the commit history never shows them. Do not
-commit unless asked.
+## 9. Review and Test
+
+After a non-trivial change (new rules, rewritten sections, or a new skill), read
+[references/review.md](references/review.md) and run the review it describes.
+
+A change to a skill's procedure that claims a new behavior (a step now reached,
+a plan now proposed) is verified by a skill ablation test (the pre-edit against
+the post-edit skill on one seeded prompt, criteria fixed first), not by
+argument, after the review has landed its fixes and before the commit is
+proposed; a fact or wording edit needs no run.
+
+Do not commit unless asked.
