@@ -121,6 +121,82 @@ format_shfmt() {
     "$@"
 }
 
+# Size ceilings for the agent configuration. The Agent Skills documentation
+# sets the ones for skills: a SKILL.md body under 500 lines and 5k tokens, a
+# description of at most 1,024 characters, and a table of contents in a
+# reference file over 100 lines. The word ceiling stands in for the token one,
+# which only a tokenizer can count. The ceiling for the global instructions is
+# this repository's own: they load in every session, so it keeps them to what
+# every session needs.
+AGENTS_FILE_MAX_WORDS=2500
+SKILL_BODY_MAX_LINES=500
+SKILL_BODY_MAX_WORDS=3500
+SKILL_DESCRIPTION_MAX_CHARACTERS=1024
+SKILL_REFERENCE_CONTENTS_MIN_LINES=100
+
+check_ceiling() {
+  local file="$1"
+  local what="$2"
+  local count="${3//[[:space:]]/}"
+  local ceiling="$4"
+
+  if ! [[ "${count}" =~ ^[0-9]+$ ]]; then
+    echo "${file#"${REPOSITORY_ROOT}/"}: cannot count ${what}" >&2
+    return 1
+  fi
+
+  if [ "${count}" -gt "${ceiling}" ]; then
+    echo "${file#"${REPOSITORY_ROOT}/"}: ${what}: ${count}, ceiling: ${ceiling}" >&2
+    return 1
+  fi
+}
+
+lint_agent_config() {
+  local failures=0
+  local file body description
+
+  file="${REPOSITORY_ROOT}/.agents/AGENTS.md"
+  check_ceiling "${file}" "words" "$(wc -w <"${file}")" "${AGENTS_FILE_MAX_WORDS}" || failures=$((failures + 1))
+
+  for file in "${REPOSITORY_ROOT}"/.agents/skills/*/SKILL.md; do
+    [ -e "${file}" ] || continue
+
+    body="$(awk 'delimiters >= 2 { print } /^---$/ { delimiters++ }' "${file}")"
+    check_ceiling "${file}" "body lines" "$(wc -l <<<"${body}")" "${SKILL_BODY_MAX_LINES}" || failures=$((failures + 1))
+    check_ceiling "${file}" "body words" "$(wc -w <<<"${body}")" "${SKILL_BODY_MAX_WORDS}" || failures=$((failures + 1))
+
+    description="$(
+      awk '
+        /^---$/ { if (++delimiters == 2) exit; next }
+        /^description:/ {
+          in_description = 1
+          sub(/^description:[ ]*([>|][-+0-9]*)?[ ]*/, "")
+          if (length($0)) print
+          next
+        }
+        in_description && /^[^ ]/ { in_description = 0 }
+        in_description { print }
+      ' "${file}" | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//'
+    )"
+    if [ -z "${description}" ]; then
+      echo "${file#"${REPOSITORY_ROOT}/"}: empty description" >&2
+      failures=$((failures + 1))
+    fi
+    check_ceiling "${file}" "description characters" "${#description}" "${SKILL_DESCRIPTION_MAX_CHARACTERS}" || failures=$((failures + 1))
+  done
+
+  for file in "${REPOSITORY_ROOT}"/.agents/skills/*/references/*.md; do
+    [ -e "${file}" ] || continue
+
+    if [ "$(wc -l <"${file}")" -gt "${SKILL_REFERENCE_CONTENTS_MIN_LINES}" ] && ! grep -qx '## Contents' "${file}"; then
+      echo "${file#"${REPOSITORY_ROOT}/"}: over ${SKILL_REFERENCE_CONTENTS_MIN_LINES} lines without a \"## Contents\" section" >&2
+      failures=$((failures + 1))
+    fi
+  done
+
+  [ "${failures}" -eq 0 ]
+}
+
 lint_codebase() {
   docker run \
     "${DOCKER_FLAGS[@]}" \
@@ -157,7 +233,8 @@ usage() {
 Usage: scripts/lint.sh [command] [args...]
 
 Commands:
-  lint                   Run Super-Linter on the codebase (default)
+  lint                   Run lint-agent-config and Super-Linter (default)
+  lint-agent-config      Check the agent configuration size ceilings
   fix                    Run Super-Linter in fix mode on the codebase
   format [paths...]      Run prettier and shfmt on paths (default: .)
   format-prettier [...]  Run prettier on paths (default: .)
@@ -174,7 +251,13 @@ main() {
 
   case "${command}" in
   lint)
-    lint_codebase "$@"
+    local exit_code=0
+    lint_agent_config || exit_code=$?
+    lint_codebase "$@" || exit_code=$?
+    return "${exit_code}"
+    ;;
+  lint-agent-config)
+    lint_agent_config
     ;;
   fix)
     fix_codebase "$@"
