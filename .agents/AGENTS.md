@@ -326,10 +326,15 @@
   the new one lacks, read what consumes the path (the man page, `strings` on the
   binary) and whether the release moved it; a directory nothing reads hides the
   defect behind a green run.
-- **Build a log wait filter from a past occurrence:** before waiting on a log
-  for an event, read the exact lines a previous occurrence produced and match
-  those, together with the terminal failure states; a filter written from how
-  the tool should log misses the event and reports a timeout.
+- **Build a log filter or an output parser from a past occurrence:** before
+  waiting on a log for an event, or parsing a tool's output in a guard, read the
+  exact lines a real run produced at the version in use and match those,
+  together with the terminal failure states; a filter written from how the tool
+  should print misses the event, as a timeout or as a guard that never fires.
+- **A guard is verified by a run where it must fire:** fixtures where an
+  assertion's condition never occurs prove only that it does not misfire; inject
+  the condition (an extra variable, a scratch input) and confirm the run fails
+  before the action it guards, then run the clean case again.
 - **A quiet step is not a hang:** before canceling a slow step, check the tool's
   progress signal, sample network and disk growth over several minutes, and set
   a bounded wait so a cached pull or download is not discarded mid-transfer.
@@ -338,7 +343,9 @@
   so concurrent runs do not read each other's artifacts.
 - **Spot-check a delegated report before relaying it:** verify a subagent's
   claims against the files or tools it cites, and label anything unverified as
-  the subagent's claim.
+  the subagent's claim. A finding that asserts how a tool behaves is a claim for
+  the rule on verifying third-party behavior: running the proposed fix tests the
+  fix, not the premise.
 - **Hand a delegated task to the cheapest model tier that can do it:** the
   session's own model stays as configured; pick a subagent's model from the
   current release of each family:
@@ -362,7 +369,9 @@
 Agent shells run Zsh with the user's profile.
 
 - **Zsh does not split unquoted variables into words:** a command prefix stored
-  in a variable fails with "command not found"; use a function or an array.
+  in a variable fails with "command not found", and a list stored in a variable
+  reaches the next command as one argument (an unquoted command substitution is
+  split); use an array, `${=var}` to force the splitting, or a function.
 - **Zsh ties lowercase arrays to uppercase parameters:** `path`, `fpath`,
   `cdpath`, `manpath`, `mailpath`, `module_path`, and `psvar` mirror `PATH`,
   `FPATH`, and so on. Never use them as loop or scratch variable names

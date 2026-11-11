@@ -169,7 +169,10 @@ this skill; the lesson itself takes its own route.
   parenthetical example, and check it against the as-built design it touches (a
   unit's comment, a role's documented decision) before proposing it; the session
   narrative, its figures and dates included, stays in the plan's rationale
-  column.
+  column. Before placing a hunk, print the bullet that will follow it: a
+  neighbor that opens with a positional reference ("The same rule", "the bullet
+  above") binds to whatever precedes it, so the insertion goes elsewhere or the
+  neighbor gets a self-contained lead in the same hunk.
 - Check any claim about a tool's or module's behavior against its source or
   documentation at the version in use, separating what a CLI wrapper transforms
   from what the underlying tool or API returns, and name the responsible
@@ -225,8 +228,10 @@ The plan presented for approval must list:
   file and its `MEMORY.md` line, or rewrite a memory that keeps a remainder
   (state with no home in a repository, a private identifier) to hold only that
   and note where the rest went, then re-read it against the destination: a fact
-  the destination holds is removed, not repeated. Leave the other memories
-  untouched, apart from a `MEMORY.md` line the plan trims.
+  the destination holds is removed, not repeated, and the commit history counts
+  as a destination for what it records. Re-read the memory's `MEMORY.md` line
+  with it. Leave the other memories untouched, apart from a `MEMORY.md` line the
+  plan trims.
 - Check each repository's working tree before editing: defer or coordinate
   around uncommitted changes from other sessions, and when the active checkout
   holds an unrelated in-flight branch or pending changelist, apply in a separate

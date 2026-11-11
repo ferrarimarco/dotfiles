@@ -56,6 +56,10 @@ inventories that are idempotent, check-mode friendly, and data-driven.
 
 ## Variable Precedence Traps
 
+- A role's `vars/` outrank the inventory: a setting a host class must override
+  (a directory another package relocates) belongs in `defaults/`, since a
+  `vars/main.yaml` value silently wins over `group_vars` and `host_vars`
+  (positions 15 against 4 to 10 of the precedence list).
 - The `default()` filter only fires for **undefined** variables. A variable
   defined in role `defaults/main.yaml` is always defined, so
   `{{ my_flag | default(true) }}` silently resolves to the role default, not to
@@ -123,7 +127,12 @@ runs against unconfigured hosts:
   must tolerate its absence in check mode: either scope `failed_when` to accept
   the expected failure only in that case, or validate the **predicted** state
   (derived from data that does exist) instead of skipping the check entirely.
-  Prefer predicting over skipping: a skipped verification hides drift.
+  Prefer predicting over skipping: a skipped verification hides drift. On a
+  fresh host the resource is often a package the run only predicts: a module
+  that needs a library to predict (`locale_gen` and `locales`; the Molecule
+  section has the library case), a file a package ships (`lineinfile` on
+  `sshd_config`), or a unit the `systemd` module cannot find (tolerate the
+  missing unit for a `stopped` state, or in check mode).
 - The same rule applied to writes: a write through `raw`, or through `command`
   or `shell` without `creates` or `removes`, is skipped in check mode, so a
   write gated on a computed difference leaves the check run silent. Pair it with
@@ -290,9 +299,22 @@ runs against unconfigured hosts:
 - **A task skipped by tags registers nothing:** unlike a task skipped by `when`,
   it leaves its `register` variable undefined, so consumers need
   `| default([])`.
-- Tag the tasks that download large artifacts or start workloads with
+- Tag the tasks that download large artifacts, start workloads, or load kernel
+  modules (the test containers share the control machine's kernel) with
   `molecule-notest`, which Molecule skips by default, and cover what they
   validated with cheaper checks.
+- **One all-on instance tests no disabled branch and no check run:** add a
+  second platform with the features off (shared variables in the scenario's
+  `group_vars`, flags in `host_vars`), and put the `check` action before
+  `converge` in `scenario.test_sequence` so the fresh instances get the gate
+  every production apply goes through. The check run precedes every install, and
+  a module's own install option acts only in a real run, so a `prepare` playbook
+  installs what the image lacks and an installed host has (package lists, the
+  library the check needs, the SSH server).
+- **A play whose `hosts` pattern matches no instance tests nothing:** its roles
+  never run in CI and the log says only "skipping: no hosts matched"; put the
+  instance in the group with `groups:` on the platform, and read the log for
+  that line after adding a play.
 - An unset environment variable interpolates to null in `molecule.yml`, which
   fails the schema validation for string fields: give optional variables a
   default (`${VAR:-""}`).
@@ -320,6 +342,16 @@ runs against unconfigured hosts:
   reading that run's journal by invocation ID so `changed_when` can key on the
   output) rather than `systemd` module `state: started`, which flaps on oneshots
   and returns no journal.
+- **Guard the access the run uses:** sshd keeps established sessions through a
+  restart, so an SSH policy that rejects the login user (`PermitRootLogin no`
+  with a root `ansible_user`, an `AllowUsers` without the user) finishes the run
+  green and surfaces at the next connection. Assert that the policy admits
+  `ansible_user` before the edits, and give every `sshd_config` edit
+  `validate: sshd -t -f %s`, so a value sshd rejects fails the task before the
+  restart. The validation needs root (`become` on the task) and host keys sshd
+  can load: as another user it fails on a valid file with "no hostkeys
+  available". Before the server package is installed there is no sshd to run,
+  which the check mode rules for a fresh host cover.
 - **Keep SSH sessions alive through long tasks:** add
   `-o ServerAliveInterval=30 -o ServerAliveCountMax=3` to `ssh_common_args`
   (setting `ssh_args` replaces the `ControlMaster` and `ControlPersist`
@@ -346,21 +378,28 @@ runs against unconfigured hosts:
 - Keep role variable names prefixed and unambiguous
   (`<role_or_feature>_<what>`), and document expected structure next to
   non-obvious defaults.
-- **Converge opt-in packages both ways with one task:** for packages the feature
-  owns exclusively, derive the apt state from the enablement flag
+- **Converge opt-in packages both ways, with removal a guarded per-entry
+  opt-in:** derive the apt state from the enablement flag
   (`state: "{{ 'present' if <feature>_enabled else 'absent' }}"`) instead of a
-  `when`-gated install task, so hosts that opt out actively remove the packages
-  instead of skipping; a package another role or the base system also needs must
-  not be removed by an opt-out. Pass package lists directly to `name`: the
-  `ansible.builtin.apt` documentation notes that a `loop` processes each package
-  individually and that passing the list is much more efficient.
-- Ansible doubles the backslashes inside inline `{{ }}` expressions in playbook
-  and variable YAML before Jinja sees them, so a `join('\n')` written in a
-  folded (`>-`) or literal (`|`) scalar produces one line with a literal `\n` in
-  it. Template files are rendered without that escaping, so the same literal in
-  a `.j2` file is a newline. For an inline expression that needs a newline or
-  tab, write the scalar double-quoted so YAML performs the escape, or keep the
-  separator in a variable defined with a double-quoted value.
+  `when`-gated install task, so hosts that opt out actively remove packages
+  instead of skipping. Ownership is not known at design time (a release can add
+  a dependency on a package a stack declared removable), so the removal acts
+  only on the entries that opt in to it: an entry without the opt-in, such as a
+  package another role or the base system also needs, stays installed when the
+  feature is off. Before removing, the role simulates the removal of the
+  installed opted-in packages with the package manager's dry run and fails when
+  it would take a package the list does not name. Pass package lists directly to
+  `name`: the `ansible.builtin.apt` documentation notes that a `loop` processes
+  each package individually and that passing the list is much more efficient.
+- An inline `{{ }}` expression gets its string literals as YAML left them, with
+  no escape processing of its own, while a `.j2` file's Jinja decodes `\n` and
+  `\t` (observed on ansible-core 2.21; check with a `debug` task on a sample).
+  So a `join('\n')` in a folded (`>-`) or literal (`|`) scalar produces one line
+  with a literal `\n` in it: write the scalar double-quoted so YAML performs the
+  escape, or keep the separator in a variable defined with a double-quoted
+  value. A backslash a filter must see (a regular expression group `\1`, a
+  systemd escape `\x2d`) is written `'\\1'` in a double-quoted scalar; in a
+  single-quoted scalar `"\\1"` arrives with both backslashes.
 - **No quote characters around a `{{ }}` expression inside a folded block:** a
   whole-string scalar such as `"{{ expr }}"` is fine (YAML strips the quotes),
   but a `>-` block whose content starts and ends with `"` hands the quotes to

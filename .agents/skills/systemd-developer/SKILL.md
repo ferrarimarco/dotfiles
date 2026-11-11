@@ -178,6 +178,11 @@ delivery mechanism (Ansible templates, NixOS modules, plain files).
 
 - `systemctl cat <unit>` shows the unit as loaded (including drop-ins);
   `systemctl show <unit> -p <Property>` shows effective values.
+- `systemctl list-unit-files` lists unit files, and an enabled template instance
+  is a symlink in a target's `.wants` directory, not a file: it does not appear
+  even with `--state=enabled` (observed on systemd 252 and 257). Read the
+  instances a target pulls in with
+  `systemctl list-dependencies --plain <target>`.
 - `systemd-analyze verify <unit-file>` catches syntax and reference errors;
   `systemd-analyze security <unit>` scores sandboxing coverage.
 - Decode `status=2xx` exit codes from the `EXIT_STATUS` table in

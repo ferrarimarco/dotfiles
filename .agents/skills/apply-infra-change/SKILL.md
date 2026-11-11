@@ -54,7 +54,21 @@ and assert on the count of records to change. Then run the stop, backup copy,
 and edit as one `sh -e` script on the host whose `EXIT` trap starts the service,
 using the host's own shell.
 
-## 3. Rehearse Recovery Paths on Scratch Targets
+## 3. Silence the Alerts the Downtime Will Raise
+
+Before a change that takes hosts down (a reboot, a stop of a shared service),
+silence the availability alerts of those hosts and of the guests and consumers
+that go down with them (a hypervisor's guests, a share's clients).
+
+- A silence covers the alert's own duration, not only the maintenance window: a
+  reboot alert that fires for an hour after the boot outlives a one-hour silence
+  added just before the reboot.
+- Probe alerts carry the probed target as their instance, so a host silence
+  misses them: add a second silence matching their alert names and an instance
+  pattern for the host's probed targets (matchers within one silence are ANDed
+  and anchored; the alert-name matcher alone silences every target's probes).
+
+## 4. Rehearse Recovery Paths on Scratch Targets
 
 A verification of a restore, a migration rollback, or a failover runs against a
 copy or a scratch location, never against live state, unless the user asked for
@@ -68,7 +82,7 @@ shared service: the other consumers stay up, and the blocked case is the slow
 one (a hung attempt bounded by a timeout) that a stopped service, which refuses
 the connection at once, never exercises.
 
-## 4. Put Detection in Place Before a Fix
+## 5. Put Detection in Place Before a Fix
 
 When the change fixes a failure that monitoring did not catch, prefer adding or
 repairing the check first and confirming it fires on the broken state, then
@@ -76,20 +90,14 @@ applying the fix and confirming the check clears. When the fix cannot wait,
 reproduce the failure afterwards to exercise the check. A check never exercised
 on the real failure is unverified.
 
-## 5. Verify the Resulting State
+## 6. Verify the Resulting State
 
 After the operation completes, verify the actual resulting state with read-only
 checks and report the evidence, rather than assuming success from the tool's
 exit status.
 
-- A silence covers the alert's own duration, not only the maintenance window: a
-  reboot alert that fires for an hour after the boot outlives a one-hour silence
-  added just before the reboot. Probe alerts carry the probed target as their
-  instance, so a host silence misses them: add a second silence matching their
-  alert names and an instance pattern for the host's probed targets (matchers
-  within one silence are ANDed and anchored; the alert-name matcher alone
-  silences every target's probes). Read the suppressed-alerts gauge and the
-  notification counter of the alert manager afterwards to confirm nothing left.
+- After a change made behind a silence, read the suppressed-alerts gauge and the
+  notification counter of the alert manager to confirm nothing left.
 - Read the boot time of every machine the change touched: an apply that the plan
   called an in-place update can have restarted it.
 - A service unit reporting active does not guarantee the service accepts
