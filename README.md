@@ -45,7 +45,11 @@ dotfiles.
 
 - `ansible-developer`: Develop Ansible roles and playbooks.
 - `git-commit`: Execute Git commit with conventional commit message.
+- `github-actions-developer`: Develop GitHub Actions workflows with pinned
+  actions, gates an untrusted branch cannot edit, and bounded checkouts.
 - `nix-developer`: Develop declarative Nix and NixOS configurations.
+- `prometheus-developer`: Develop Prometheus alerting rules and the PromQL
+  behind them.
 - `systemd-developer`: Develop and debug systemd units, timers, sandboxing, and
   watchdogs.
 - `terraform-developer`: Develop declarative Terraform configurations.

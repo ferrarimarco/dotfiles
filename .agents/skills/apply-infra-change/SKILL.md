@@ -6,7 +6,9 @@ description: >-
   failover, or a rollback, whether driven by Ansible, Terraform, Nix, Compose,
   or by hand. Use when asked to apply, deploy, upgrade, migrate, restore, or
   roll back a service or host, when a dry-run or check run is about to be
-  followed by the real run, or when verifying that such a change took effect.
+  followed by the real run, when verifying that such a change took effect, or
+  when a host is re-imaged or moved to a new operating system release, fails a
+  version requirement, or lacks a path the previous release shipped.
 license: MIT
 ---
 
@@ -137,3 +139,22 @@ exit status.
   server's lease table: a state change the plan lists for approval, and one that
   drops the connections to the old address, the agent's own SSH session
   included, so run it detached when connected to that host.
+
+## Hosts Moving to a New Release
+
+- **Upgrade the host that fails a requirement, never patch around it:** a
+  package pinned from another release, a binary installed beside the package
+  manager, or an option that silences the check (pip's Python requirement) is
+  state that drifts from the host's release and a second package manager to
+  maintain; move the host to a release that meets the requirement.
+- **Write for the release the fleet will run:** when a host is about to be
+  re-imaged onto a new release, a role targets that release only: no version
+  conditional keeps the old release working for a host that will not exist, and
+  nothing is applied to the host about to be wiped; verify the new release
+  through a rescue or test system, and record in the todo list which steps the
+  old host must avoid until the re-image.
+- **A missing path on a new release names a consumer to find, not a directory to
+  create:** before creating a directory that the previous release shipped and
+  the new one lacks, read what consumes the path (the man page, `strings` on the
+  binary) and whether the release moved it; a directory nothing reads hides the
+  defect behind a green run.

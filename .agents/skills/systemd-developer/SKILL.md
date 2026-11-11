@@ -3,8 +3,10 @@ name: systemd-developer
 description: >-
   Develop and debug systemd units, timers, sandboxing, and watchdogs. Use when
   creating, updating, or debugging systemd services, timers, unit hardening and
-  security directives, state directories, or watchdog configuration, whether the
-  units are delivered via Ansible templates, Nix modules, or plain unit files.
+  security directives, state directories, or watchdog configuration, when a
+  unit's stop action, lock, or dependency reaches into another supervisor (a
+  container engine, another host), whether the units are delivered via Ansible
+  templates, Nix modules, or plain unit files.
 license: MIT
 ---
 
@@ -87,17 +89,21 @@ delivery mechanism (Ansible templates, NixOS modules, plain files).
   into `activating (auto-restart)`, so `systemctl --failed` and exporters never
   catch it while the journal logs each run's "Failed with result". One that
   trips the limit does stay failed (`systemctl show -p Result` says
-  `start-limit-hit`).
-- **Alert on the share of time in `activating` to catch the paced loop:**
-  average the node exporter's `node_systemd_unit_state{state="activating"}`
-  (needs `--collector.systemd`) over a window longer than the longest legitimate
-  start (a long `ExecStartPre=`, a `Type=notify` service waiting on a
-  dependency), with the threshold above the share one such start reaches.
-  Exclude `Type=oneshot` units (`type!="oneshot"`), which are `activating` for
-  their whole run (a looping oneshot then goes unseen too), and the
-  `user@.service` managers, which on systemd 247 and 252 were observed
-  `activating` through logins; confirm with `systemctl status user@<uid>` on the
-  version in use.
+  `start-limit-hit`). Catch the paced loop with an alert on the share of time
+  the unit spends `activating`, and a timer-driven unit that fails between runs
+  with a range function, as the Prometheus alerting guidance for systemd units
+  describes.
+- **A stop action stays on its own supervisor's side:** end only the session the
+  unit opened. A process-pattern kill reaching into another host or supervisor
+  ends the named process and leaves its children, which keep its descriptors and
+  locks; the owning side clears its own stale state, with a lock that records
+  its process group and an age bound, and a kill of that group.
+- **Express a cross-supervisor dependency in a native trigger:** when two
+  supervisors share a dependency (systemd owning a mount, a container engine
+  owning containers that bind it), declare it where one supervisor has native
+  vocabulary for it and leave the other's supervision alone. Treat polling
+  timers or configuration-management runs as a last resort; what a host needs at
+  boot belongs to the host, never only to the control machine.
 - systemd never retries a failed mount unit, and `nofail` turns the target's
   requirement into a want and drops the ordering, so the boot reaches
   `remote-fs.target` without it. Retry with a timer whose service runs
