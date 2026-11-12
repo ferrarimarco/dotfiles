@@ -1,7 +1,8 @@
 # When a Live Service Misbehaves
 
 Read when a service is running but behaves contrary to its configuration or its
-network:
+network, when an application logs "Input/output error", or when a USB disk is
+stuck in a reset loop:
 
 - **The configuration on disk is not necessarily the configuration in effect.**
   Verify what the process actually loaded through its own API or status

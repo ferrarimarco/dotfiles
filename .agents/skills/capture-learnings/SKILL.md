@@ -153,8 +153,8 @@ Write:
   skill reference. In a skill, keep the reason to a clause.
 - **Leave the session out:** its narrative, figures, dates, and hosts go in the
   plan's rationale column and the commit message. An observed, undocumented
-  behavior keeps a parenthetical naming the version and the check that confirms
-  it.
+  behavior is labeled as observed, in a parenthetical naming the version and the
+  check that confirms it.
 - **Merge before adding:** search the destination and the global instructions
   for overlapping or interacting rules, and read the destination section whole.
   A rule on a directive or topic the section already covers merges into that

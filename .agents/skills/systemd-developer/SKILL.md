@@ -161,6 +161,9 @@ plain files).
   run with `ConditionPathIsMountPoint=`.
 - A timer fails to start with a generic "Job failed" when the service it
   activates is invalid: verify the service unit, not only the timer.
+- A failed-unit alert with a `for` clause usually misses a timer-driven unit
+  that fails between runs: cover it as the Prometheus alerting guidance for
+  systemd units describes.
 - **A transient timer elapses within `AccuracySec=`, one minute by default:**
   `systemd-run --on-active=<delay>` fires up to a minute late unless the unit
   gets `--timer-property=AccuracySec=1s`, so a test asserting the delay sees the

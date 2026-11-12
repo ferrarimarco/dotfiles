@@ -122,4 +122,5 @@ as a fault.
 ## 6. When a Live Service Misbehaves
 
 For a service that is running but behaves contrary to its configuration or its
-network, read [references/live-services.md](references/live-services.md).
+network, an "Input/output error" in an application log, or a USB disk stuck in a
+reset loop, read [references/live-services.md](references/live-services.md).

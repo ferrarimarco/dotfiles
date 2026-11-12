@@ -131,9 +131,9 @@ Read the reference for the work at hand:
 - [references/containers.md](references/containers.md): before writing or
   debugging tasks that manage Compose projects or containers, or a Compose file
   or its template.
-- [references/templating.md](references/templating.md): before writing a `{{ }}`
-  expression with escapes, regular expressions, or list-building facts in YAML
-  scalars.
+- [references/templating.md](references/templating.md): before writing or
+  debugging a `{{ }}` expression with escapes, regular expressions, or
+  list-building facts, or one inside a folded (`>-`) or quoted YAML scalar.
 - [references/molecule.md](references/molecule.md): before writing, running, or
   debugging a Molecule test.
 

@@ -21,4 +21,5 @@
 - Run `./scripts/lint.sh format [paths...]` to format files with `prettier` and
   `shfmt`, `./scripts/lint.sh fix` to run Super-Linter in fix mode, and
   `./scripts/lint.sh lint` to run the agent configuration size check and
-  Super-Linter locally.
+  Super-Linter locally. `./scripts/lint.sh lint-agent-config` runs the size
+  check alone; its ceilings are set beside the check in `scripts/lint.sh`.

@@ -41,24 +41,22 @@ work to the hosts, and is reported as such.
 
 ## Commits Beside Another Session's Changes
 
-- Generated output that a build produces from the working tree includes the
-  uncommitted and untracked sources of every session: when the output must
-  reflect committed sources only, build it in a temporary worktree checked out
-  at the target commit.
 - A partial commit that must leave another session's staged changes alone goes
   through a temporary index: set `GIT_INDEX_FILE` on each command that stages
   (`read-tree HEAD`, `apply --cached`, `update-index`) and on the `git commit`
   itself, which then commits that index, runs the hooks, and moves the branch
   without touching the shared index. Never export the variable around
-  `git worktree add`, which writes the index it is given. Run the staged numstat
-  check against the temporary index before committing. Then bring the shared
-  index to the new tip for the committed paths only, after listing its staged
-  paths (`git diff --cached --name-only`): for a path no peer staged,
-  `git reset -- <path>`; for a path a peer also staged, the reset would silently
-  unstage the peer's hunks, so stage the new tip's content plus those hunks
-  instead (the working-tree file when it holds nothing else:
-  `git update-index --cacheinfo "100644,$(git hash-object -w <path>),<path>"`)
-  and confirm that `git diff --cached -- <path>` shows only the peer's hunks.
+  `git worktree add`, which writes the index it is given. Before committing,
+  list the shared index's staged paths (`git diff --cached --name-only`): they
+  are the paths a peer staged. Run the staged numstat check against the
+  temporary index, and commit. Then bring the shared index to the new tip for
+  the committed paths only: for a path no peer staged, `git reset -- <path>`;
+  for a path a peer also staged, the reset would silently unstage the peer's
+  hunks, so stage the new tip's content plus those hunks instead:
+  `git add -- <path>` when `git diff -- <path>`, run before the sync, shows only
+  the hunks just committed, and a prepared copy staged with the path's own mode
+  otherwise. Confirm that `git diff --cached -- <path>` shows only the peer's
+  hunks.
 - For a file whose index content may differ from the patch's base (another
   session is editing it), prefer the prepared-copy route over a patch: a hunk
   with little context (`--unified=0` applied with `--unidiff-zero`, or a removed

@@ -3,7 +3,8 @@ name: git-commit
 description: >-
   Execute Git commit with conventional commit message analysis, intelligent
   staging, and message generation. Use when user asks to commit, amend, fix up,
-  or reword a commit, commit changes, create a Git commit, or mentions /commit.
+  or reword a commit, rebase a branch, commit changes, create a Git commit, or
+  mentions /commit.
 license: MIT
 metadata:
   source: https://github.com/github/awesome-copilot/blob/main/skills/git-commit/SKILL.md
@@ -30,8 +31,9 @@ terminal. To stage part of a file without one, write the intended content to the
 index, or apply a partial patch to it:
 
 ```bash
-# Stage the content of a prepared copy of the file
-git update-index --cacheinfo "100644,$(git hash-object -w <copy>),<path>"
+# Stage the content of a prepared copy of the file, with the mode the path
+# has in `git ls-files -s <path>` (100644 for a new regular file)
+git update-index --cacheinfo "<mode>,$(git hash-object -w <copy>),<path>"
 
 # Stage a patch that contains only the hunks to commit
 git apply --cached <patch>
@@ -44,7 +46,10 @@ another session staged, follow the guidance for coordinating sessions in a
 shared checkout before staging.
 
 When generated output is committed together with its sources, regenerate it for
-each commit so that every commit is consistent on its own.
+each commit so that every commit is consistent on its own. Generated output that
+a build produces from the working tree includes the uncommitted and untracked
+sources of every session: when the output must reflect committed sources only,
+build it in a temporary worktree checked out at the target commit.
 
 **Never commit secrets** (.env, credentials.json, private keys).
 
@@ -86,8 +91,9 @@ EOF
 
 ### 5. Amend or Reword an Unpushed Commit
 
-To change the content or the message of an older unpushed commit without a
-terminal, read [references/rewrite-commits.md](references/rewrite-commits.md).
+Before a rebase, or to change the content or the message of an older unpushed
+commit without a terminal, read
+[references/rewrite-commits.md](references/rewrite-commits.md).
 
 ## Best Practices
 

@@ -13,15 +13,12 @@ license: MIT
 
 Develop Terraform configurations, descriptors, modules, and resources.
 
-## Core Principles
+## Best Practices
 
 - **Prefer resources over modules:** Favor simple resources for one-off
   configurations to keep designs flat. Introduce modules only when encapsulating
   complex, highly cohesive infrastructure or when reusability across multiple
   environments or projects is strictly required.
-
-## Best Practices
-
 - **Discover the repository's Terraform entrypoint first:** before invoking the
   `terraform` binary, check whether the repository runs Terraform through a
   wrapper (a script, Makefile target, or task runner) that owns environment

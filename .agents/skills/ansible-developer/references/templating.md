@@ -1,7 +1,7 @@
 # Templating in YAML Scalars
 
-Read before writing a `{{ }}` expression with escapes, regular expressions, or
-list-building facts.
+Rules for `{{ }}` expressions that carry escapes or build lists, and for the
+YAML scalar around them.
 
 - An inline `{{ }}` expression gets its string literals as YAML left them, with
   no escape processing of its own, while a `.j2` file's Jinja decodes `\n` and
