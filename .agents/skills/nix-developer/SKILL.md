@@ -18,8 +18,6 @@ Develop modern, reproducible Nix and NixOS configurations.
 - **Prefer Flakes:** Always default to using Nix Flakes (`flake.nix`) for new
   configurations and shells, as they are the modern standard for
   reproducibility.
-- **Declarative Over Imperative:** Avoid `nix-env` or imperative state
-  manipulation. Everything should be declared in code.
 - **Formatting and linting:** Configure `treefmt` to run `nixfmt`, `deadnix`,
   and `statix`. Run formatting with `nix fmt` from the flake's directory: its
   arguments are files to format, and it resolves the flake from the current
@@ -102,7 +100,6 @@ Verify NixOS host configurations with sandboxed VM integration tests:
 
 ## Best Practices
 
-- **Pinning:** Keep inputs pinned and explicitly manage `flake.lock`.
 - **Module reconciliation defaults:** before keeping part of a service's
   configuration imperative (managed through its API or GUI), read the module's
   activation-time reconciliation behavior in the nixpkgs source at the version
@@ -146,11 +143,6 @@ Verify NixOS host configurations with sandboxed VM integration tests:
   directory (so `systemctl` resolves and `rm` does not); the executable it runs
   carries every tool it calls (`writeShellApplication` `runtimeInputs`,
   coreutils included).
-- **Modularity:** Split large configurations into separate modules using the
-  `imports = [ ... ];` pattern.
-- **Reviewing Changes:** When modifying configurations, review the resulting
-  diffs and use `nix flake check` or `nix build` to validate syntax and
-  evaluation before applying.
 - **Developer Workflow and Debugging:**
   - A check proves only what its steps exercise, and its comment claims no more:
     a persistence claim needs a restart between the write and the read (for

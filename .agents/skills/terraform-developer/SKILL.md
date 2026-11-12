@@ -19,8 +19,6 @@ Develop Terraform configurations, descriptors, modules, and resources.
   configurations to keep designs flat. Introduce modules only when encapsulating
   complex, highly cohesive infrastructure or when reusability across multiple
   environments or projects is strictly required.
-- **Loops over resources and modules:** Prefer `for` and `for_each` loops over
-  repetitions.
 
 ## Best Practices
 
@@ -78,14 +76,11 @@ Develop Terraform configurations, descriptors, modules, and resources.
   `terraform init -backend=false -input=false -lockfile=readonly` and
   `terraform validate` to verify the lockfile. Run `terraform fmt` (or
   `terraform fmt -recursive`) to automatically fix formatting issues.
-- **Planning:** Run `terraform plan` after making modifications to verify the
-  execution plan matches the intended structural changes.
 - **Resource naming:** use lowercase letters and underscores (`server_vm`, not
   `server-vm`), and do not repeat the resource type in the name
   (`resource "aws_route_table" "public"`, not `"public_route_table"`).
-- **Variables:** include `description` and `type`, suffix unit-bearing names
-  (e.g., `_gb`), and add a `validation` block where applicable (ask the user if
-  the validation rule is unclear).
+- **Variables:** suffix unit-bearing names (e.g., `_gb`), and add a `validation`
+  block where applicable (ask the user if the validation rule is unclear).
 - **Outputs:** place outputs in `outputs.tf` and reference exported resource
   attributes (`value = google_compute_instance.web.id`) rather than passing
   input variables directly, so evaluation waits for resource creation.
