@@ -117,11 +117,12 @@ Take the first destination that matches, never two:
 2. The project's `AGENTS.md`, for cross-task rules specific to one repository.
 3. The global `~/.agents/AGENTS.md`, only for a rule that matters in a session
    touching no particular technology, tool, or platform, and that fits an
-   existing section; the agent's own shell and scripts count, since every
-   session uses them. A rule that names any other technology belongs to its
-   skill, however widely it applies; with no skill for it, propose one (item 4),
-   or leave a single quirk in the plan's list of uncovered task types until it
-   recurs.
+   existing section; the agent's own shell and the commands it runs count, since
+   every session uses them, while a rule that fails only in a shell script goes
+   to the skill for shell scripts. A rule that names any other technology
+   belongs to its skill, however widely it applies; with no skill for it,
+   propose one (item 4), or leave a single quirk in the plan's list of uncovered
+   task types until it recurs.
 4. A new skill, only when a recurring task type has no home; propose its name
    and description in the plan. Either way, the plan names the task types the
    session performed that no skill covers, so recurrence can be judged across

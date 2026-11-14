@@ -50,6 +50,7 @@ dotfiles.
 - `nix-developer`: Develop declarative Nix and NixOS configurations.
 - `prometheus-developer`: Develop Prometheus alerting rules and the PromQL
   behind them.
+- `shell-developer`: Develop POSIX shell, Bash, and Zsh scripts.
 - `systemd-developer`: Develop and debug systemd units, timers, sandboxing, and
   watchdogs.
 - `terraform-developer`: Develop declarative Terraform configurations.

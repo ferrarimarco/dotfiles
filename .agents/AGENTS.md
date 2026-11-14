@@ -51,11 +51,6 @@
   new CLI, script, or service for a recurring workflow step, read the existing
   build rules, presubmit checks, CI workflows, and agent skills to see if one
   can carry it without adding another component to maintain.
-- **Map a vendored script's live path before patching it:** for a third-party
-  script a deployment runs in one mode, list the lines that mode executes and
-  weigh replacing the script with that path alone; fixes to the dead modes
-  change nothing the deployment runs, and a ShellCheck `disable=all` directive
-  hides the defects of the live ones.
 - **Diagnose structure before proposing mitigations:** when asked for a
   strategy, or after a mitigation is rejected as a workaround, separate
   structural causes (a monolithic build unit, tests with no map from changed
@@ -63,16 +58,13 @@
   configuration-level mitigations, present the causes first, and label a
   mitigation as one rather than as the fix.
 - **Treat a committed symlink as a duplication signal:** it often means two
-  components share a file (an alias or compatibility name is the other case:
-  check whether the target lies outside the tree a consumer of the link's
-  directory reads). A consumer that reads only a subtree and keeps or resolves
-  links within it (a container build context, an archive) sees a dangling link
-  when the target lies outside it. In an assessment or review, name the link;
-  leave an alias whose target lies inside every consumer's tree, and propose
-  removing any other: ask whether the two consumers should be one component,
-  otherwise give the file one owner that the others reference through the tool's
-  native mechanism (a named build context, a path relative to the owning
-  module).
+  components share a file, and a consumer that reads only a subtree and keeps or
+  resolves links within it (a container build context, an archive) sees a
+  dangling link when the target lies outside it. In an assessment or review,
+  name the link; leave an alias whose target lies inside every consumer's tree,
+  and for any other ask whether the two components should be one, otherwise give
+  the file one owner that the others reference through the tool's native
+  mechanism.
 - **Propose detection with the change:** in a project with monitoring, a plan
   for a feature or a fix names the alerts or probes that would catch the new
   component failing or lingering (a failed unit, a reachability probe, a state
@@ -181,11 +173,10 @@
   last local fetch or push. Before listing unpushed commits or offering a
   pre-push review, check the remote tip
   (`git ls-remote origin refs/heads/<branch>`, the full ref so
-  `refs/for/<branch>` or tags cannot match; a fetch also works) or ask whether
-  the user already pushed, and report what the check showed. A tip that differs
-  is not a tip ahead: after a fetch, compare both directions
-  (`git log --oneline origin/<branch>..HEAD` and the reverse) before reporting
-  the branch as ahead, behind, or diverged.
+  `refs/for/<branch>` or tags cannot match) or ask whether the user already
+  pushed, and report what the check showed. A tip that differs is not a tip
+  ahead: after a fetch, compare `origin/<branch>..HEAD` in both directions
+  before reporting the branch as ahead, behind, or diverged.
 
 ### Problem solving patterns and processes
 
@@ -315,15 +306,6 @@ Agent shells run Zsh with the user's profile.
 
 These apply to the commands the agent runs as well as to the scripts it writes.
 
-- **Executed Bash scripts open with a shebang and the long-form options:**
-  `#!/usr/bin/env bash`, then `set -o errexit`, `set -o nounset`, and
-  `set -o pipefail` on separate lines, in every Bash script that runs as its own
-  process, including a fragment a builder wraps with its own header (Nix
-  `writeShellApplication` prepends the same three options, so the repeat is
-  harmless): the file reads and lints as a complete script on its own. A file
-  meant to be sourced (a shell profile fragment, a function library) leaves them
-  out, since they would apply to the shell that sources it (an interactive shell
-  then exits on the first failing command).
 - **Pass explicit non-interactive flags in scripts and background tasks:**
   before scripting or backgrounding a CLI that defaults to opening `$EDITOR`, a
   pager, or a prompt, verify its non-interactive flags from `--help` or the
@@ -331,27 +313,10 @@ These apply to the commands the agent runs as well as to the scripts it writes.
   fails.
 - **`curl` needs `--fail` when its success gates the next step:** without it,
   HTTP 4xx and 5xx responses still exit 0.
-- **Beware early-exiting pipe consumers under `pipefail`:** a consumer that
-  exits at the first match (`grep -q`, `head`) closes the pipe while a large
-  producer is still writing, failing the producer (cURL exit 23) and the
-  pipeline; read the full stream (`grep <pattern> > /dev/null`) when exit status
-  matters.
 - **A command substitution expanded before `$?` replaces its value:** in
   `echo "… $(cmd) … $?"` the substitution runs during expansion, so the status
   reported is the substitution's (Zsh and Bash alike); save `rc=$?` on its own
   line first (`status` is read-only in Zsh).
-- **`read` reports an empty input two ways:** from a here-string of an empty
-  variable (`read -r a b <<<"$out"`) it returns 0 with every variable empty,
-  from a process substitution that printed nothing it returns 1 at EOF, and
-  neither exposes the producer's exit status. Capture the producer's output into
-  a variable first (its failure then fires `errexit`) and test it for emptiness
-  before parsing.
-- **An EXIT trap set inside a function runs without the function's locals:** on
-  a normal return and on an `errexit` failure alike, the trap fires after the
-  function's scope is gone, so `nounset` fails it on the first local it reads
-  and the cleanup never runs; only an explicit `exit` inside the function still
-  sees them (observed on Bash 5.2 and 5.3). Keep the trap's variables global, or
-  run the cleanup and `trap - EXIT` before returning.
 
 ### Terminology
 
