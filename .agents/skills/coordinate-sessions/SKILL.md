@@ -1,21 +1,25 @@
 ---
 name: coordinate-sessions
 description: >-
-  Work beside other agent sessions that share a Git checkout without carrying,
-  unstaging, or rewriting their work. Use when `git status` or `git log` shows
-  changes this session did not make, when a peer session sends a status query or
-  another message, before an apply, deploy, or build that reads a working tree
-  another session is editing, when the index holds another session's staged
-  changes, when another session rewrote history, before rewriting commits a peer
-  may have built on, or when a check reveals a defect in a peer's area or in a
-  commit of this session that a peer may apply.
+  Work beside other agent sessions that share a Git checkout, or that each work
+  in a Git worktree of one repository, without carrying, unstaging, or rewriting
+  their work. Use when `git status` or `git log` shows changes this session did
+  not make, when a peer session sends a status query or another message, before
+  an apply, deploy, or build that reads a working tree another session is
+  editing, when the index holds another session's staged changes, when another
+  session rewrote history, before rewriting commits a peer may have built on,
+  when a check reveals a defect in a peer's area or in a commit of this session
+  that a peer may apply, or when this session runs in its own worktree: at its
+  start, when its branch has to land on the default branch (a merge or a
+  checkout refused because another worktree holds that branch), before it
+  applies or deploys, and when it ends.
 license: MIT
 ---
 
 # Coordinate Sessions
 
 Keep this session's commits, applies, and rewrites separate from the work of
-other sessions in the same checkout, and tell peers what they need to know.
+other sessions in the same repository, and tell peers what they need to know.
 
 ## Peers
 
@@ -38,6 +42,54 @@ reads; run from a worktree at the reviewed commit, or coordinate with peer
 sessions (wait for acknowledgement that nothing is in flight and notify when
 done), falling back to asking the user. A run from a dirty tree carries their
 work to the hosts, and is reported as such.
+
+A run from a worktree (the session's own, or a temporary one at the reviewed
+commit) does not carry a peer's uncommitted work, but it can still revert a
+peer's change on the hosts: one a peer landed and applied after the worktree's
+commit was created, or one a peer applied and has not landed. Before such a run:
+
+- commit, after the usual proposal, so the run reads a clean tree;
+- confirm that the commit contains the tip of the local default branch
+  (`git merge-base --is-ancestor <default branch> HEAD`); when it does not,
+  rebase and report the peers' commits that the run then carries to the hosts;
+- send the peers a status query naming the run and its targets, and wait for
+  each to answer that it has no run in flight there and no applied change that
+  has not landed; notify them when done, and ask the user when a peer does not
+  answer.
+
+## A Session in Its Own Worktree
+
+A harness can start a session in a Git worktree on a branch of its own, which
+keeps its changes apart from the peers' by construction and leaves coordination
+to the points where its work meets theirs. A worktree is an option, not a
+requirement: sessions that share the main checkout follow the other sections.
+
+- At the start, compare the branch with the local default branch
+  (`git rev-list --left-right --count <default branch>...HEAD`): a harness may
+  base the worktree on the remote default branch, which lacks the commits that
+  wait unpushed on the local one. Fast-forward or rebase onto the local default
+  branch before editing.
+- To land, rebase onto the local default branch, rerun the checks the rebase
+  invalidated (rebuild generated output instead of merging it by hand), and hand
+  over `git merge --ff-only <branch>`, to run in the checkout that holds the
+  default branch, by the user or by a session started there. The session does
+  not move the default branch itself, by any command: Git's branch commands
+  refuse a branch that another worktree holds, a harness may confine the
+  session's Git to its worktree, and a direct ref update (`git update-ref`)
+  leaves that checkout's index and files behind the branch.
+- Never complete a refused local operation another way, whether by a direct ref
+  update or through the remote: a push to the remote default branch from the
+  worktree bypasses the local default branch and the user's approval of the
+  push. Push only the session's own branch, and only when asked.
+- When the session ends, the harness may remove the worktree, and the removal
+  deletes the branch with its commits (Claude Code asks whether to keep or
+  remove a worktree that holds work, and leaves the worktree of a
+  non-interactive run in place). Before the session ends, report whether the
+  default branch contains its commits
+  (`git merge-base --is-ancestor HEAD <default branch>`) and name those that
+  have not landed, so the user can answer; leave the removal to the harness or
+  the user. A temporary worktree the session created with `git worktree add`
+  stays the session's to remove.
 
 ## Commits Beside Another Session's Changes
 

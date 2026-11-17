@@ -32,11 +32,17 @@ written to a destination.
 ## 1. Resolve the Configuration Layout
 
 Never assume where the dotfiles repository is checked out; resolve it from the
-global instructions file, which every harness links:
+global instructions file, which every harness links, in two plain commands:
 
 ```sh
-git -C "$(dirname "$(realpath ~/.agents/AGENTS.md)")" rev-parse --show-toplevel
+realpath ~/.agents/AGENTS.md
+git -C <directory of the printed path> rev-parse --show-toplevel
 ```
+
+When the session runs in a worktree of that repository (the printed path lies in
+the checkout that `git worktree list` shows first, and the session's directory
+does not), skip the second command: the worktree is the checkout to edit
+(`git rev-parse --show-toplevel`, without `-C`).
 
 - `~/.agents/AGENTS.md`: global instructions loaded by all agents.
 - `~/.claude/CLAUDE.md`: references the global file and holds only rules
@@ -147,15 +153,17 @@ where the run was working, and adds a bullet only when none covers that check.
 
 Write:
 
-- **Shape:** a bold lead, then the condition and the action. Add at most one
-  parenthetical example. In an always-loaded file (an `AGENTS.md`, `CLAUDE.md`)
-  add the mechanism only when the action looks wrong without it, and keep the
-  rule within about 40 words after the lead; a longer one moves its detail to a
-  skill reference. In a skill, keep the reason to a clause.
+- **Shape:** a bold lead, then the condition and the action, and nothing the
+  lead does not describe. Add at most one parenthetical example. In an
+  always-loaded file (an `AGENTS.md`, `CLAUDE.md`) add the mechanism only when
+  the action looks wrong without it, and keep the rule within about 40 words
+  after the lead; a longer one moves its detail to a skill reference. In a
+  skill, keep the reason to a clause.
 - **Leave the session out:** its narrative, figures, dates, and hosts go in the
-  plan's rationale column and the commit message. An observed, undocumented
-  behavior is labeled as observed, in a parenthetical naming the version and the
-  check that confirms it.
+  plan's rationale column and the commit message. A behavior seen in a run is
+  looked up in the tool's source or documentation first: one stated there is
+  cited as read there, and only an undocumented one is labeled as observed, in a
+  parenthetical naming the version and the check that confirms it.
 - **Merge before adding:** search the destination and the global instructions
   for overlapping or interacting rules, and read the destination section whole.
   A rule on a directive or topic the section already covers merges into that
@@ -185,8 +193,9 @@ Verify:
 - Check the rule against the as-built design it touches (a unit's comment, a
   role's documented decision).
 - Propose a workaround only after checking the tool for a native option.
-- Write a tendency as a tendency, with how to check the specific case, and gate
-  a provider- or topology-specific check (such as separate credential and
+- Write a tendency as a tendency, with how to check the specific case, and a
+  consequence inferred from verified parts as an inference ("can", not "does");
+  gate a provider- or topology-specific check (such as separate credential and
   billing accounts) on the condition where it applies, never as a universal.
 - Scope steps with a token or time cost (subagent passes) to the cases where
   they pay off.

@@ -70,7 +70,8 @@ dotfiles.
   saved memories into version-controlled agent instructions and skills, and
   transfer project state out of memories.
 - `coordinate-sessions`: Work beside other agent sessions in the same checkout
-  without carrying, unstaging, or rewriting their work.
+  or in worktrees of one repository without carrying, unstaging, or rewriting
+  their work.
 - `create-skill`: Create, improve, consolidate, and diagnose agent skills.
 - `fetch-web-source`: Fetch documentation or source at the version in use when a
   web page does not serve it.

@@ -63,11 +63,17 @@ Find where the harness loads skills from and where that location is
 version-controlled, since the two may differ. Harnesses read a user skills
 directory such as `~/.claude/skills` or `~/.gemini/skills`, and a project may
 add its own. When such a directory is a symlink into a dotfiles checkout, follow
-it rather than assuming a path:
+it rather than assuming a path, in two plain commands:
 
 ```sh
-git -C "$(realpath ~/.claude/skills)" rev-parse --show-toplevel
+realpath ~/.claude/skills
+git -C <the printed path> rev-parse --show-toplevel
 ```
+
+When the session runs in a worktree of that repository (the printed path lies in
+the checkout that `git worktree list` shows first, and the session's directory
+does not), skip the second command: the worktree is the checkout to edit
+(`git rev-parse --show-toplevel`, without `-C`).
 
 Create the skill in the version-controlled location, following that repository's
 `AGENTS.md` for its conventions and registration rules, and read two or three
