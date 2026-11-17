@@ -60,6 +60,14 @@ runs against unconfigured hosts:
   not pulls). Before applying after a gap, compare each service's pinned image
   with its running container's image and state which containers the apply will
   upgrade, as the procedure for applying an infrastructure change describes.
+- **A step that acts only in a real run widens what the run reaches:** a module
+  that sends without converging state (a Wake-on-LAN packet) does nothing in
+  check mode, and `ansible.builtin.wait_for_connection` is skipped there (read
+  in its action plugin at ansible-core 2.21), so the real run of a playbook
+  chain can go on to configure hosts its check run found unreachable and
+  predicted nothing for. Keep such a step in a playbook the chain does not
+  import, so both runs reach the same hosts, and when a fix makes one work, list
+  the playbooks that import it and what each run will now do.
 - **Check with the tag scope the apply will use:** a full check on a host that
   only ever received tag-scoped runs mixes the change under review with the
   drift those runs never delivered, and the drift can be destructive (an

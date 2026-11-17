@@ -203,6 +203,11 @@ Read the reference for the work at hand:
   can load: as another user it fails on a valid file with "no hostkeys
   available". Before the server package is installed there is no sshd to run,
   which the check mode reference covers for a fresh host.
+- **An unreachable delegate drops the play host:** when the `delegate_to` host
+  of a task cannot be reached, ansible-core marks the play host unreachable and
+  removes it from the run (read in the strategy plugin at ansible-core 2.21), so
+  a best-effort delegated action (a relay sending a wake packet) takes
+  `ignore_unreachable: true` and leaves the verdict to a later task.
 - **Keep SSH sessions alive through long tasks:** add
   `-o ServerAliveInterval=30 -o ServerAliveCountMax=3` to `ssh_common_args`
   (setting `ssh_args` replaces the `ControlMaster` and `ControlPersist`
