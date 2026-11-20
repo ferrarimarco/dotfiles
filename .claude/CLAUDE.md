@@ -15,6 +15,10 @@
   key verification failed"): give it the non-interactive options its prompts
   would need (an `accept-new` for a first SSH contact the user confirms, batch
   flags), or it fails on the prompt.
+- A refusal that says a command "could not be checked for dangerous rm
+  operations" means the removal check failed to parse it, not that it was denied
+  (observed with a Zsh `${(@f)...}` expansion on Claude Code 2.1.311): run it
+  again with plain syntax and explicit arguments.
 - A worktree isolation refusal is not a permission denial: follow the rewrite
   its message states (plain, separate commands). A Git command on the main
   checkout is refused with the `!` prefix too (observed on Claude Code 2.1.311),
