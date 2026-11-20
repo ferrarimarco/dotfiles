@@ -2,18 +2,20 @@
 name: github-actions-developer
 description: >-
   Develop and review GitHub Actions workflows so that an untrusted branch cannot
-  weaken them. Use when creating, updating, debugging, or reviewing a file under
-  `.github/workflows`, a reusable workflow, a `uses:` reference, a
-  `pull_request` or `pull_request_target` trigger, OIDC token claims such as
-  `job_workflow_ref`, repository rulesets, `fetch-depth`, or a CI job that diffs
-  a pull request against its base.
+  weaken them and a commit does not run them twice. Use when creating, updating,
+  debugging, or reviewing a file under `.github/workflows`, a reusable workflow,
+  a `uses:` reference, a `pull_request` or `pull_request_target` trigger, OIDC
+  token claims such as `job_workflow_ref`, repository rulesets, `fetch-depth`, a
+  CI job that diffs a pull request against its base, a workflow's triggers or
+  path filters, or duplicate runs and the cost of a workflow.
 license: MIT
 ---
 
 # GitHub Actions Developer
 
 Write workflows whose third-party code is pinned, whose gates an untrusted
-branch cannot edit, and whose checkouts fetch only the history the job reads.
+branch cannot edit, whose checkouts fetch only the history the job reads, and
+that run once per commit.
 
 ## Pin Actions
 
@@ -59,3 +61,25 @@ Deeper history is needed by jobs that walk the pull request's commits
 or share the step unguarded with multi-commit `push` runs: `fetch-depth: 2`
 grafts `HEAD` after its immediate parents (leaving `HEAD^2` parentless on pull
 requests and `HEAD~1` parentless on `push`) and omits `origin/<base>`.
+
+## Run Once per Commit
+
+- **Limit `push` to the default branch when `pull_request` covers the rest:** an
+  unfiltered `push` tests the head commit that the pull request's run already
+  tests merged with its base, and its path filter is a two-dot diff between the
+  pushed head and the previous one (workflow syntax reference), so a rebase can
+  match the paths the base branch changed. What then gets no run: a branch
+  without a pull request, a pull request with a merge conflict (events
+  reference), and, with only `branches` defined, a tag push, so add `tags` where
+  a workflow releases from them.
+- **Before narrowing a trigger, compare what the remaining one covers:** diff
+  the `paths` and each job's `if` between the events, since a narrower
+  `pull_request` filter leaves its missing paths untested until the merge. The
+  `branches` filters do not compare: on `pull_request` they match the branch a
+  pull request targets.
+- **Measure a workflow's cost over several runs before changing it:** group the
+  recent runs by event and branch from `gh run list` with
+  `--json event,headBranch,headSha`, where a commit with both events ran twice,
+  and read job and step durations from the REST jobs endpoint of several runs,
+  since one run may be the cold-cache case (`gh run view --json jobs` has job
+  times but no step times at gh 2.23.0).

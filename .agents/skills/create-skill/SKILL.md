@@ -70,10 +70,10 @@ realpath ~/.claude/skills
 git -C <the printed path> rev-parse --show-toplevel
 ```
 
-When the session runs in a worktree of that repository (the printed path lies in
-the checkout that `git worktree list` shows first, and the session's directory
-does not), skip the second command: the worktree is the checkout to edit
-(`git rev-parse --show-toplevel`, without `-C`).
+A session running in a worktree of that repository edits the worktree, not the
+checkout the link points to: when the printed path lies in the checkout
+`git worktree list` shows first and the session's directory does not, run
+`git rev-parse --show-toplevel` without `-C` in place of the second command.
 
 Create the skill in the version-controlled location, following that repository's
 `AGENTS.md` for its conventions and registration rules, and read two or three

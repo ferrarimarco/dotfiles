@@ -46,7 +46,8 @@ dotfiles.
 - `ansible-developer`: Develop Ansible roles and playbooks.
 - `git-commit`: Execute Git commit with conventional commit message.
 - `github-actions-developer`: Develop GitHub Actions workflows with pinned
-  actions, gates an untrusted branch cannot edit, and bounded checkouts.
+  actions, gates an untrusted branch cannot edit, bounded checkouts, and one run
+  per commit.
 - `nix-developer`: Develop declarative Nix and NixOS configurations.
 - `prometheus-developer`: Develop Prometheus alerting rules and the PromQL
   behind them.
