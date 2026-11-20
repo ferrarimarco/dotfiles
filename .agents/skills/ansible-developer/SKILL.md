@@ -227,8 +227,21 @@ Read the reference for the work at hand:
   resolves only from extra vars and play vars, never from inventory vars, so the
   target is passed as `-e target_hosts=...`; `--syntax-check`, `--list-hosts`,
   and lint presubmits over such a playbook need the same `-e`, because the play
-  is validated before the syntax-check short-circuit. Converge playbooks, whose
-  tasks are no-ops on hosts that declare no data, keep `hosts: all`.
+  is validated before the syntax-check short-circuit. A test reaches such a
+  playbook through a test playbook that imports only it, with `vars:`, which the
+  import merges into each play's variables (read in the playbook include at
+  ansible-core 2.21). Converge playbooks, whose tasks are no-ops on hosts that
+  declare no data, keep `hosts: all`.
+- **`import_playbook` does not deduplicate:** a playbook that several others
+  import, so that each runs on its own, runs once per import in a playbook that
+  imports them all. To run its role once, put a `when` on a fact on the role in
+  the play, and end the role with two tasks tagged `always`: a handler flush,
+  then the task that sets that fact. The role's handlers inherit the condition
+  (read in the role and block code at ansible-core 2.21) and are skipped once
+  the fact is set: a flush that a tag scope filters out leaves them to the
+  play's next implicit flush, after the fact, and a later notification from
+  outside the role is skipped too. The fact lasts one run, and a later import
+  that passes different `vars:` is skipped as well.
 - Use `become: true` at task level, not play level, so read-only tasks stay
   unprivileged where possible.
 - Keep role variable names prefixed and unambiguous

@@ -58,6 +58,36 @@ Read before writing, running, or debugging a Molecule test.
   with `findmnt` there; `/tmp` on some images and drivers) so the gated tasks
   run in CI, and record the reason in the comment beside the path in the test
   inventory.
+- **An idempotence pass cannot tell a skipped action from a converged one:** a
+  task that acts only on state a fresh instance lacks (a deletion, a migration,
+  a repair) never runs in the test. Create that state in the prepare playbook,
+  assert the result in a verify playbook, and confirm that the assertion fails
+  with the action disabled.
+- **A tag scope reaches the verify playbook too** (read in
+  `provisioner/ansible_playbook.py` at Molecule 26.9): a scope without
+  `untagged` skips an untagged assertion and the step passes. Tag each assertion
+  `always`, and since a scoped converge covers the selected parts only,
+  condition it on its part being in scope (`'all'` or the part's tag in
+  `ansible_run_tags`, and that tag not in `ansible_skip_tags`).
+- **A round trip through the code under test proves symmetry, not correctness:**
+  a role that writes a value and reads it back, to a stand-in for a device or an
+  API, is idempotent on a wrong rendering too. Compare what it wrote with
+  literal values worked out by hand.
+- **Test a playbook on its own, not only through a playbook that imports it with
+  others:** plays of one run share the host's variables (`include_vars`, facts,
+  registered results), so a role that reads another's variable can pass there
+  and fail alone. A playbook that needs others applied first gets them in the
+  prepare playbook, a run of its own.
+- **Molecule's record of the instances is its ephemeral directory:** have a
+  wrapper that runs Molecule in a throwaway container keep that directory on the
+  host (`MOLECULE_EPHEMERAL_DIRECTORY`), so a `converge` can be followed by
+  `idempotence`, `verify`, or `login`; `test` and the default `check_sequence`
+  destroy the instances first. Give it a directory that holds nothing else,
+  since Molecule prunes it.
+- **A fixed ephemeral directory shares that record between checkouts,** as fixed
+  instance names are shared: have the wrapper refuse a command from a checkout
+  other than the last one that used them, unless the command destroys them
+  first.
 - When roles read secrets through plain variables that the inventory maps to
   `vault_*` names, a test inventory sets those variables to literal placeholders
   (`port: "1234"`) instead of mapping them to placeholder `vault_*` variables,
