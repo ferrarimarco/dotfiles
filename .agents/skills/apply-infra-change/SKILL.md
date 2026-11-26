@@ -26,6 +26,11 @@ record the snapshot it saved, so the copy also exercises the backup and restore
 paths (and is encrypted at rest where the backup path encrypts). An ad-hoc
 tarball is the fallback where no backup path exists.
 
+A canary or a trial activation needs the copy first as well: a mode that returns
+to the previous software on restart (a test activation, a container started
+again from its old image) does not undo what the new version wrote to the
+service's state on its first start (a migrated database).
+
 ## 2. Dry-Run and Review the Predictions
 
 When the tool offers a dry-run or check mode (Ansible `--check --diff`,
@@ -136,6 +141,14 @@ exit status.
   from the earlier one.
 - A before-and-after difference is reported from a diff of the saved before and
   after outputs, never from counts remembered from different baselines.
+- A check that filters out known noise reports the filter with its verdict and
+  counts what the filter matched: "no errors" read from a filtered listing
+  claims more than was checked, and known lines can hide a second recurring
+  error among them.
+- A wait armed before the action that triggers it (a push the user runs) keys on
+  the state to reach (the version the host runs), not on an identifier predicted
+  beforehand: a pull-based deployer can report the branch tip it fetched, which
+  can carry later commits than the one awaited.
 - Smoke-test through the consumer's access path: exercise the same stack real
   consumers use (same client software, credentials, and network route) instead
   of installing ad-hoc tools—for example, an ephemeral CIFS mount with

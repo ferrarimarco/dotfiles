@@ -117,6 +117,14 @@ requirement: sessions that share the main checkout follow the other sections.
   committing (`git show :<path>`, parsed or linted, with `GIT_INDEX_FILE` set
   when staging through a temporary index, or the shared index's blob is what
   gets checked).
+- A push of the shared branch publishes every unpushed commit up to its tip, a
+  peer's included. Before handing a push over, fetch, list them
+  (`git log origin/<branch>..<branch>`), and ask the peers whether theirs are
+  ready. When a peer's commit above yours is not, the push of yours alone is
+  `git push origin <commit>:refs/heads/<branch>`, which publishes that commit
+  and its ancestors only (with the commit in a Zsh variable, brace it,
+  `${commit}:refs/...`, since `$commit:r` applies a modifier); a peer's unready
+  commit below yours has no such push, so wait for it or ask the user.
 
 ## History Rewrites
 

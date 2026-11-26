@@ -4,8 +4,10 @@ description: >-
   Develop declarative Nix and NixOS configurations. Use when the user asks to
   create, update, or debug Nix code, flakes and `flake.lock`, Nix development
   shells, Home Manager setups, NixOS hosts and modules, derivations, NixOS VM
-  tests (`nixosTest`), `nix fmt` or treefmt, or reproducible environments, or
-  you need to develop Nix code.
+  tests (`nixosTest`), `nix fmt` or treefmt, or reproducible environments, when
+  NixOS hosts move to a new release (`system.stateVersion`, switch inhibitors, a
+  `switch-to-configuration` that reports a failure), or you need to develop Nix
+  code.
 license: MIT
 ---
 
@@ -98,6 +100,14 @@ Verify NixOS host configurations with sandboxed VM integration tests:
   example, and advanced debugging/mocking tips, see
   [references/nix-testing.md](references/nix-testing.md).
 
+### 5. NixOS Release Upgrade
+
+Before moving NixOS hosts to a new release, and when a switch across releases
+reports a failure, read
+[references/nixos-release-upgrade.md](references/nixos-release-upgrade.md): what
+to evaluate and compare before the change, why `system.stateVersion` stays, and
+what such a switch does to the boot entry and to changes that need a restart.
+
 ## Best Practices
 
 - **Module reconciliation defaults:** before keeping part of a service's
@@ -155,6 +165,11 @@ Verify NixOS host configurations with sandboxed VM integration tests:
     accepts requests: assert on behavior with
     `machine.wait_until_succeeds(..., timeout=N)` instead of a one-shot
     `machine.succeed`.
+  - `nix config show system-features` run as a user prints the client's value:
+    `kvm` is included when `/dev/kvm` is accessible (nix.conf,
+    `system-features`), so a user outside the device's group does not see it
+    while the daemon can accept builds that require it (that gap observed on nix
+    2.34; probe with a trivial derivation that sets `requiredSystemFeatures`).
   - For inspecting compiled test scripts (`config.testScriptString`), handling
     asynchronous udev device races (`machine.wait_for_file`), and interactive VM
     debugging, see [references/nix-testing.md](references/nix-testing.md).
@@ -177,3 +192,4 @@ Verify NixOS host configurations with sandboxed VM integration tests:
 - [Nix command reference](https://nix.dev/manual/nix/latest/command-ref/command-ref)
 - [treefmt example](references/nix-treefmt.md)
 - [NixOS Integration Testing Reference Guide](references/nix-testing.md)
+- [NixOS release upgrade](references/nixos-release-upgrade.md)
