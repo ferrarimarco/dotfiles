@@ -4,8 +4,9 @@ description: >-
   Develop declarative, idempotent Ansible roles, playbooks, and inventories. Use
   when the user asks to create, update, or debug Ansible code, roles, playbooks,
   templates, handlers, inventory variables, Ansible Vault references, check-mode
-  (`--check --diff`) predictions, idempotence failures, or Molecule tests, or
-  when you need to develop Ansible automation.
+  (`--check --diff`) predictions, idempotence failures, Molecule tests, or
+  ansible-lint configuration and findings, or when you need to develop Ansible
+  automation.
 license: MIT
 ---
 
@@ -37,6 +38,11 @@ check-mode friendly, and data-driven.
   installed provider and does nothing, and reports a change unread on every run.
   Declare the real package; `apt-cache showpkg <name>` lists the providers under
   "Reverse Provides".
+- **The apt module does one thing per call:** with `upgrade` it exits after the
+  upgrade, so an `autoclean` in the same task never runs (`autoremove` is passed
+  to the upgrade as a flag), and `update_cache` refreshes nothing in check mode
+  (read in the module at ansible-core 2.21). Give the refresh a task of its own
+  with `check_mode: false` when a check run must predict against current lists.
 - **Fully qualified collection names:** always use FQCNs
   (`ansible.builtin.copy`, `community.general.parted`, `ansible.posix.mount`).
 - **Deployment gates and consumer endpoints must agree:** when a per-host flag
@@ -266,5 +272,24 @@ Read the reference for the work at hand:
   requires `url` to start with `https://` as written, so a value that is only a
   variable fails; start it with the literal scheme and template the rest (the
   `get_url` check, `CKV2_ANSIBLE_2`, only rejects `http://` and `ftp://`).
+- **ansible-lint picks the project root and logs it with the reason:** the
+  working directory (or the common parent of the paths it is given) when it
+  holds `.git`, otherwise the directory of the configuration file, or the parent
+  of a `.config` directory that holds it (read in `file_utils.py` at
+  ansible-lint 26.8). Only from that root does it find the roles and install the
+  role and collections of `requirements.yml`. A playbook reached through
+  `import_playbook` that fails its syntax check, as one does when a collection
+  is not installed, is logged as `Failed to load` and skipped while the run
+  passes (read in `utils.py` at 26.8), so read a passing run's error lines. The
+  requirements go to `<project>/.ansible`, where the next run of any other
+  linter reads them as part of the repository, unless `ANSIBLE_HOME` or another
+  Ansible path variable is set (read in ansible-lint 26.8 and its
+  `ansible_compat/prerun.py`).
+- **A file that seeds another system's first start is rendered once:** when the
+  consumer treats a changed file as a new identity (cloud-init user data on a
+  hypervisor that hashes it), `force: false` writes it only when absent. The
+  copy action then returns before applying the owner and the mode as well (read
+  at ansible-core 2.21); report a seed that drifted by comparing its `stat`
+  checksum with `lookup('ansible.builtin.template', …) | hash('sha1')`.
 - When a task list grows beyond one concern, split it into included task files
   (`ansible.builtin.include_tasks`) gated by the data that activates them.

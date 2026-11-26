@@ -3,16 +3,17 @@ name: prometheus-developer
 description: >-
   Develop and debug Prometheus alerting rules and the PromQL behind them. Use
   when writing, reviewing, or debugging an alert rule, a `for` clause, an alert
-  expression, an exporter metric such as `node_systemd_unit_state`, or an alert
-  that never fires or flaps, and when a plan needs an alert for a systemd unit,
-  a timer, or a probe.
+  expression, an exporter metric such as `node_systemd_unit_state`, a promtool
+  rule unit test, or an alert that never fires or flaps, and when a plan needs
+  an alert for a systemd unit, a timer, or a probe.
 license: MIT
 ---
 
 # Prometheus Developer
 
 Write alert rules that fire on the failure they are for. Each rule below names a
-failure a plain state check misses and the expression shape that catches it.
+failure a plain state check misses and the expression shape or the test that
+catches it.
 
 ## Alerts on systemd Units
 
@@ -33,3 +34,28 @@ failure a plain state check misses and the expression shape that catches it.
   oneshot then goes unseen too), and the `user@.service` managers, which on
   systemd 247 and 252 were observed `activating` through logins; confirm with
   `systemctl status user@<uid>` on the version in use.
+
+## Holds and Gates
+
+- **A hold starts over whenever an evaluation finds no sample:** a `for` clause
+  counts continuous truth, and Prometheus marks a series stale as soon as a
+  scrape stops returning it, so the hold restarts after a failed scrape and at
+  every reboot, and a host that is up for less than the hold never fires. For a
+  condition that is true by design right after a boot (a timestamp that a daily
+  job has not refreshed yet), gate the rule on uptime instead
+  (`and on (instance) time() - node_boot_time_seconds > <catch-up time>`), and
+  state in the rule's documentation which hosts the gate leaves uncovered.
+
+## Rule Unit Tests
+
+- **Sample within the lookback when the rule has a hold:** a test series has no
+  staleness marker unless it writes `stale`, so a sample stays visible for the
+  lookback (five minutes by default) and an hourly `interval` leaves gaps in
+  which the hold restarts: the alert never fires (observed with promtool 3.15,
+  where the same cases fired once the `for` was removed).
+- **Evaluate on both sides of every threshold:** a case that fires well past a
+  threshold passes with a wrong constant too. Add an evaluation exactly at the
+  threshold and one step past it, then run the cases against a copy of the rule
+  with each constant moved: every copy must fail. In the expanding notation
+  `_xN` is N missing samples and `axN` is N+1 samples, which decides where the
+  first sample lands.

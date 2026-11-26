@@ -68,6 +68,11 @@ runs against unconfigured hosts:
   predicted nothing for. Keep such a step in a playbook the chain does not
   import, so both runs reach the same hosts, and when a fix makes one work, list
   the playbooks that import it and what each run will now do.
+- **`serial: 1` ends the play at the first host that fails or cannot be
+  reached,** in check mode too (a fully failed batch breaks the play, read in
+  the executor at ansible-core 2.21). A check run that must review every host
+  takes `ignore_errors: "{{ ansible_check_mode }}"` on the guard that fails,
+  which a real run does not ignore (`ignore_unreachable` for a down host).
 - **Check with the tag scope the apply will use:** a full check on a host that
   only ever received tag-scoped runs mixes the change under review with the
   drift those runs never delivered, and the drift can be destructive (an

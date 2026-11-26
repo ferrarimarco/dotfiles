@@ -78,6 +78,12 @@ Read before writing, running, or debugging a Molecule test.
   registered results), so a role that reads another's variable can pass there
   and fail alone. A playbook that needs others applied first gets them in the
   prepare playbook, a run of its own.
+- **A guard that fails the play is asserted from outside it:** an importing
+  playbook cannot rescue a failed play, so the verify playbook runs the playbook
+  under test with an `ansible-playbook` command on the controller (Molecule
+  exports `ANSIBLE_CONFIG` and `MOLECULE_INVENTORY_FILE`, read at 26.9) and
+  asserts on the exit status, the output (failures go to the standard error:
+  Molecule's `ansible.cfg` sets `display_failed_stderr`), and the state.
 - **Molecule's record of the instances is its ephemeral directory:** have a
   wrapper that runs Molecule in a throwaway container keep that directory on the
   host (`MOLECULE_EPHEMERAL_DIRECTORY`), so a `converge` can be followed by

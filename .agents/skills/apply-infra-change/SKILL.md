@@ -56,6 +56,12 @@ and assert on the count of records to change. Then run the stop, backup copy,
 and edit as one `sh -e` script on the host whose `EXIT` trap starts the service,
 using the host's own shell.
 
+A restart applies everything that changed since the last start, not only the
+change being made. Before restarting a machine, a guest, or a service, list what
+it reads only at start (a guest's first-boot data such as cloud-init, pending
+virtual machine configuration, an installed kernel, a unit file changed without
+a restart) and compare the time each changed with the time of the last start.
+
 ## 3. Silence the Alerts the Downtime Will Raise
 
 Before a change that takes hosts down (a reboot, a stop of a shared service),
@@ -69,6 +75,10 @@ that go down with them (a hypervisor's guests, a share's clients).
   misses them: add a second silence matching their alert names and an instance
   pattern for the host's probed targets (matchers within one silence are ANDed
   and anchored; the alert-name matcher alone silences every target's probes).
+- When the change takes down a replica of the monitoring stack, or the machine
+  that hosts one, create the silences on a replica that stays up, and silence
+  that replica's alerts about its unreachable peer as well: they carry the
+  surviving replica as their instance, so the host silence misses them.
 
 ## 4. Rehearse Recovery Paths on Scratch Targets
 
@@ -101,7 +111,12 @@ exit status.
 - After a change made behind a silence, read the suppressed-alerts gauge and the
   notification counter of the alert manager to confirm nothing left.
 - Read the boot time of every machine the change touched: an apply that the plan
-  called an in-place update can have restarted it.
+  called an in-place update can have restarted it (compare the uptime on a
+  machine without a real-time clock, whose boot time moves when its clock
+  syncs).
+- A reboot that had a purpose is verified by that purpose (the running kernel
+  against the newest installed one): the marker that asked for the reboot is
+  cleared by any boot, including one that changed nothing.
 - A service unit reporting active does not guarantee the service accepts
   requests: verification probes issued right after activation need bounded
   retries.
