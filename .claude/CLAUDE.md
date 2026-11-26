@@ -30,6 +30,12 @@
   and `opus` otherwise. The `CLAUDE_CODE_SUBAGENT_MODEL` setting supplies the
   mid-tier default when the argument is omitted; it does not reach the built-in
   Explore and Plan agents, so pass the argument to them.
+- `set -e` is inert in the Bash tool, which runs commands through `eval` inside
+  an AND-list, where Zsh ignores `ERR_EXIT` (including in subshells; observed on
+  Claude Code 2.1.326, where `set -e; false; echo reached` prints the line). Run
+  a multi-step state-changing sequence under `zsh -ec '...'` (which honors `-e`
+  without loading the interactive profile, so its functions and aliases are
+  unavailable) or chain steps with `&&`.
 - For a command expected to exceed the Bash tool's two-minute default, pass
   `timeout` (up to ten minutes) or wait on a condition with Monitor; start a
   longer run with `run_in_background` and redirect its output to a log file. A

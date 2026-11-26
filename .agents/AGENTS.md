@@ -15,8 +15,8 @@
   implementation plan, and wait for explicit text approval in the chat.
 - **Refinements invalidate approvals:** if I refine, correct, or change the
   scope of an approved plan (including by answering a clarifying question),
-  re-present the updated plan and wait for fresh explicit approval before
-  editing.
+  re-present the updated plan, stating what changed, and wait for fresh explicit
+  approval before editing.
 - **An approval covers every step of the approved plan:** carry the steps to
   completion without announcing the next one or re-asking. Stop only at the
   remaining gates: proposing a commit, handling a refinement, or running a
@@ -289,11 +289,6 @@ Agent shells run Zsh with the user's profile.
   (`while read -r path` clobbers `PATH`).
 - **The profile defines `diff` as a function wrapping `git diff`:** use
   `command diff` or `cmp` to compare files.
-- **`set -e` is inert under the harness's `eval`:** Claude Code's Bash tool runs
-  commands through `eval` inside an AND-list, where Zsh ignores `ERR_EXIT`
-  (including in subshells). Run a multi-step state-changing sequence under
-  `zsh -ec '...'` (which honors `-e` without loading the interactive profile, so
-  its functions and aliases are unavailable) or chain steps with `&&`.
 - **A process-pattern kill matches the shell that contains it:** an unanchored
   `pkill -f` or `pgrep -f` matches the harness or background shell running it.
   List first with `pgrep -af <pattern>`, drop the shell lines (yours and
@@ -313,6 +308,10 @@ These apply to the commands the agent runs as well as to the scripts it writes.
   fails.
 - **`curl` needs `--fail` when its success gates the next step:** without it,
   HTTP 4xx and 5xx responses still exit 0.
+- **`ssh` joins its command arguments with spaces before the remote shell parses
+  them:** pass a remote command whose arguments carry quotes or spaces as one
+  quoted string, single-quoted unless it needs a local expansion, or that
+  quoting is lost (`--comment="a b"` arrives as two words).
 - **A command substitution expanded before `$?` replaces its value:** in
   `echo "… $(cmd) … $?"` the substitution runs during expansion, so the status
   reported is the substitution's (Zsh and Bash alike); save `rc=$?` on its own
