@@ -4,13 +4,21 @@
 
 ## Repository rules
 
+### Dotfile packages
+
+- Dotfiles live under `packages/<package>/` mirroring `$HOME` paths, except
+  `.agents/`, `.editorconfig`, and `.gitattributes`, which remain at the
+  repository root and are linked by `scripts/dotfiles.sh`.
+- Manage `$HOME` symlinks via `make link` (reconciles severed symlinks and links
+  packages), `make check` (`make status`), and `make unlink`.
+
 ### Agent skills
 
 - Skills live in `.agents/skills/<name>/SKILL.md`, one directory per skill.
 - When adding a skill, add a one-line entry to the "Agent skills" section of
   `README.md` under the matching category, keeping categories and entries in
   alphabetical order.
-- Create only the files in this repository. The setup script symlinks the whole
+- Create only the files in this repository. `make link` symlinks the whole
   skills directory into the home directory, so a new skill needs no linking;
   never create or repair home-directory symlinks manually.
 - Frontmatter values: `license: MIT`, and `metadata.source: <url>` when the

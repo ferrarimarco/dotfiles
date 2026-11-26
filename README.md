@@ -12,7 +12,14 @@ To install these dotfiles:
 1. Set up the dotfiles.
 
    If you're on a Unix-based system (Linux, macOS, Windows Subsystem for Linux),
-   run:
+   to link the dotfiles into `$HOME` without running full OS provisioning, run:
+
+   ```sh
+   make
+   ```
+
+   To run full host setup (OS packages, system defaults, shell, fonts, and
+   dotfile links), run:
 
    ```sh
    SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-}" ./setup.sh
@@ -26,6 +33,23 @@ To install these dotfiles:
 
 All the dotfiles will be symlinked to their destinations so you can update them
 just by pulling the latest changes.
+
+## Managing Dotfile Links
+
+Dotfiles are organized by tool under [`packages/`](packages) (with `.agents/`,
+`.editorconfig`, and `.gitattributes` shared from the repository root) and
+managed via `Makefile` targets:
+
+- `make` / `make link`: reconcile severed symlinks (sorting unordered JSON
+  arrays, auto-adopting target edits when the repository matches the base
+  commit, and 3-way merging non-overlapping edits via `git merge-file`) and
+  create symlinks in `$HOME`. Link one package with `make <package>` or
+  `make link-<package>`.
+- `make check` / `make status`: read-only check that reports broken, missing,
+  wrong, or severed symlinks and unified diffs against `$HOME`. Check one
+  package with `make check-<package>`.
+- `make unlink`: remove all managed symlinks from `$HOME` (or one package with
+  `make unlink-<package>`).
 
 ## Contents
 
@@ -90,26 +114,27 @@ The dotfiles include configuration files for the following software:
 - Claude Code
 - cURL
 - Git:
-  - [`.gitconfig`](.gitconfig): Global Git config containing core preferences,
-    and productivity aliases.
-  - [`gitignore`](gitignore): Global Git ignore list to exclude common
-    temporary, system, and editor files.
+  - [`packages/git/.gitconfig`](packages/git/.gitconfig): Global Git config
+    containing core preferences, and productivity aliases.
+  - [`packages/git/.gitignore`](packages/git/.gitignore): Global Git ignore list
+    to exclude common temporary, system, and editor files.
 - iTerm2
 - Nano
 - Nix
 - SSH client:
-  - [`.ssh/config`](.ssh/config): generic client configuration. It includes
-    `~/.ssh/config.d/*` first, so host blocks that are local to a machine (which
-    key authenticates to which host, agent forwarding) live there, outside the
-    repository, and take precedence. Keys are added to the agent on first use
-    with an eight-hour lifetime, but only on the machine that owns the agent: on
-    a remote host the agent is the one forwarded from the client, and the key
-    would be sent there.
+  - [`packages/ssh/.ssh/config`](packages/ssh/.ssh/config): generic client
+    configuration. It includes `~/.ssh/config.d/*` first, so host blocks that
+    are local to a machine (which key authenticates to which host, agent
+    forwarding) live there, outside the repository, and take precedence. Keys
+    are added to the agent on first use with an eight-hour lifetime, but only on
+    the machine that owns the agent: on a remote host the agent is the one
+    forwarded from the client, and the key would be sent there.
   - The shells reuse the SSH agent that the host already runs instead of
     starting one per terminal: the inherited socket, the one the systemd user
     manager publishes, well-known socket paths, and agents started by hand, in
-    this order. On Crostini, `setup.sh` pulls Debian's `ssh-agent.service` into
-    the user session because no graphical session starts it there.
+    this order. On Crostini, `scripts/setup-debian.sh` pulls Debian's
+    `ssh-agent.service` into the user session because no graphical session
+    starts it there.
 - Terraform
 - Tmux
 - Visual Studio Code
@@ -122,19 +147,23 @@ The dotfiles include customization and configuration files for different shells.
 
 To avoid repetitions, the customizations are categorized considering the type of
 shell they are applicable to. All the customizations are in the
-[`.shells`](.shells) directory:
+[`packages/shells/.shells`](packages/shells/.shells) directory:
 
-- The [`.bash`](.shells/.bash/) directory contains scripts for Bash.
-- The [`.sh`](.shells/.sh/) directory contains scripts for the Bourne shell.
-- The [`.zsh`](.shells/.zsh/) directory contains scripts for the Z shell.
-- The scripts in the [`.all`](.shells/.all/) directory are executed by all the
-  shells.
+- The [`.bash`](packages/shells/.shells/.bash/) directory contains scripts for
+  Bash.
+- The [`.sh`](packages/shells/.shells/.sh/) directory contains scripts for the
+  Bourne shell.
+- The [`.zsh`](packages/shells/.shells/.zsh/) directory contains scripts for the
+  Z shell.
+- The scripts in the [`.all`](packages/shells/.shells/.all/) directory are
+  executed by all the shells.
 
 ### Git hooks
 
 The dotfiles include the following Git hooks. For each Git hook type,
-`.git-hooks/git-hook-runner.sh` will run the hooks listed in the
-`.git-hooks/<Git hook name>.d` directory in alphabetic order.
+`packages/git/.git-hooks/git-hook-runner.sh` (linked to `~/.git-hooks/`) runs
+the hooks listed in `packages/git/.git-hooks/<Git hook name>.d` in alphabetic
+order.
 
 - `commit-msg` hooks:
   - `100-gerrit-commit-msg`: adds a `Change-Id` trailer to the commit message.

@@ -233,48 +233,6 @@ create_python_venv() {
   echo "You can activate the new environment by running: . $destination_dir/bin/activate"
 }
 
-is_apt_repo_available() {
-  APT_REPOSITORY_URL="${1}"
-  RET_CODE=
-
-  if [ -z "$APT_REPOSITORY_URL" ]; then
-    echo "ERROR: the APT_REPOSITORY_URL variable is not set, or set to an empty string"
-    return 2
-  fi
-  if find /etc/apt/ -name '*.list' -exec grep -Fq "${APT_REPOSITORY_URL}" {} +; then
-    echo "APT repository available: ${APT_REPOSITORY_URL}"
-    RET_CODE=0
-  else
-    echo "APT repository not available: ${APT_REPOSITORY_URL}"
-    RET_CODE=1
-  fi
-  return $RET_CODE
-}
-
-add_apt_repo() {
-  _APT_REPOSITORY_KEY_URL="${1}"
-  _APT_REPOSITORY_KEY_FILE_NAME="${2}"
-  _APT_REPOSITORY_URL="${3}"
-  _APT_REPOSITORY_FILE_NAME="${4}"
-  _APT_REPOSITORY_CHANNEL="${5:-"$(lsb_release -cs) stable"}"
-
-  _APT_REPOSITORY_KEY_FILE_PATH="/etc/apt/trusted.gpg.d/${_APT_REPOSITORY_KEY_FILE_NAME}"
-
-  echo "Adding APT repository: ${_APT_REPOSITORY_URL}"
-
-  curl -fsSL "${_APT_REPOSITORY_KEY_URL}" | sudo gpg --dearmor -o "${_APT_REPOSITORY_KEY_FILE_PATH}"
-
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=${_APT_REPOSITORY_KEY_FILE_PATH}] ${_APT_REPOSITORY_URL} ${_APT_REPOSITORY_CHANNEL}" |
-    sudo tee "/etc/apt/sources.list.d/${_APT_REPOSITORY_FILE_NAME}" >/dev/null
-
-  unset _APT_REPOSITORY_CHANNEL
-  unset _APT_REPOSITORY_FILE_NAME
-  unset _APT_REPOSITORY_KEY_FILE_NAME
-  unset _APT_REPOSITORY_KEY_FILE_PATH
-  unset _APT_REPOSITORY_KEY_URL
-  unset _APT_REPOSITORY_URL
-}
-
 is_linux() {
   # Set a default so that we don't have to rely on any environment variable being set
   OS_RELEASE_INFORMATION_FILE_PATH="/etc/os-release"
@@ -358,7 +316,7 @@ is_macos_arm() {
 
 is_wsl() {
   VERSION_FILE_PATH=/proc/version
-  if [ -f "$VERSION_FILE_PATH" ] && grep -q "Microsoft" "$VERSION_FILE_PATH"; then
+  if [ -f "$VERSION_FILE_PATH" ] && grep -i "microsoft" "$VERSION_FILE_PATH" >/dev/null 2>&1; then
     unset VERSION_FILE_PATH
     return 0
   else
@@ -390,39 +348,6 @@ is_default_shell_zsh() {
   else
     return 1
   fi
-}
-
-symlink_file() {
-  SOURCE_FILE_PATH="${1}"
-  DESTINATION_FILE_PATH="${2}"
-  DESTINATION_DIRECTORY_PATH="$(dirname "${DESTINATION_FILE_PATH}")"
-  SYMLINK_FILE_RET_CODE=0
-
-  if [ -e "${DESTINATION_FILE_PATH}" ] && [ ! -L "${DESTINATION_FILE_PATH}" ]; then
-    # A directory that only contains symbolic links (and subdirectories) is a
-    # leftover of a previous per-file linking layout: replace it. Anything else
-    # is user data that must not be overwritten.
-    if [ -d "${DESTINATION_FILE_PATH}" ] && [ "$(find "${DESTINATION_FILE_PATH}" -not -type l -not -type d | wc -l)" -eq 0 ]; then
-      echo "${DESTINATION_FILE_PATH} is a directory that only contains symbolic links. Removing it..."
-      rm -rf "${DESTINATION_FILE_PATH}"
-    else
-      echo "${DESTINATION_FILE_PATH} already exists and it's not a symbolic link. Refusing to overwrite it. Details:"
-      ls -alh "${DESTINATION_FILE_PATH}"
-      SYMLINK_FILE_RET_CODE=1
-    fi
-  fi
-
-  if [ "${SYMLINK_FILE_RET_CODE}" -eq 0 ]; then
-    echo "Ensuring that the ${DESTINATION_DIRECTORY_PATH} directory exists"
-    mkdir -pv "${DESTINATION_DIRECTORY_PATH}"
-    echo "Creating a symbolic link from ${SOURCE_FILE_PATH} to ${DESTINATION_FILE_PATH}"
-    ln -sfnv "${SOURCE_FILE_PATH}" "${DESTINATION_FILE_PATH}"
-  fi
-
-  unset SOURCE_FILE_PATH
-  unset DESTINATION_FILE_PATH
-  unset DESTINATION_DIRECTORY_PATH
-  return "${SYMLINK_FILE_RET_CODE}"
 }
 
 update_brew() {
@@ -459,24 +384,53 @@ update_git_repository() {
   unset program_name
 }
 
-update_dotfiles() {
-  echo "Updating dotfiles..."
-
-  _SYMLINKED_FILE_PATH="${HOME}/.editorconfig"
-  echo "Path to a file that should be symlinked to a file in the dotfiles repository directory: ${_SYMLINKED_FILE_PATH}"
-  if [ ! -e "${_SYMLINKED_FILE_PATH}" ]; then
-    echo "ERROR: ${_SYMLINKED_FILE_PATH} doesn't exist"
+resolve_dotfiles_repository_path() {
+  _SYMLINKED_FILE_PATH="${HOME}/.agents/AGENTS.md"
+  if [ ! -L "${_SYMLINKED_FILE_PATH}" ] || [ ! -e "${_SYMLINKED_FILE_PATH}" ]; then
+    echo "ERROR: ${_SYMLINKED_FILE_PATH} is missing or is not an active symbolic link" >&2
+    unset _SYMLINKED_FILE_PATH
     return 1
   fi
 
-  _DOTFILES_REPOSITORY_PATH="$(read_symlink_destination_path "${_SYMLINKED_FILE_PATH}" | xargs dirname)"
+  _RESOLVED_DEST="$(read_symlink_destination_path "${_SYMLINKED_FILE_PATH}")"
+  unset _SYMLINKED_FILE_PATH
+  if [ -z "${_RESOLVED_DEST}" ]; then
+    echo "ERROR: Unable to resolve symlink target for ${HOME}/.agents/AGENTS.md" >&2
+    unset _RESOLVED_DEST
+    return 1
+  fi
+
+  _REPO_ROOT="$(git -C "$(dirname "${_RESOLVED_DEST}")" rev-parse --show-toplevel 2>/dev/null)"
+  unset _RESOLVED_DEST
+  if [ -z "${_REPO_ROOT}" ]; then
+    echo "ERROR: Unable to determine dotfiles Git repository root" >&2
+    unset _REPO_ROOT
+    return 1
+  fi
+
+  echo "${_REPO_ROOT}"
+  unset _REPO_ROOT
+}
+
+update_dotfiles() {
+  echo "Updating dotfiles..."
+
+  if ! _DOTFILES_REPOSITORY_PATH="$(resolve_dotfiles_repository_path)"; then
+    unset _DOTFILES_REPOSITORY_PATH
+    return 1
+  fi
   echo "Dotfiles repository path: ${_DOTFILES_REPOSITORY_PATH}"
 
-  update_git_repository "${_DOTFILES_REPOSITORY_PATH}" "dotfiles"
-  install_dotfiles "${_DOTFILES_REPOSITORY_PATH}"
+  update_git_repository "${_DOTFILES_REPOSITORY_PATH}" "dotfiles" || {
+    unset _DOTFILES_REPOSITORY_PATH
+    return 1
+  }
+  install_dotfiles "${_DOTFILES_REPOSITORY_PATH}" || {
+    unset _DOTFILES_REPOSITORY_PATH
+    return 1
+  }
 
   unset _DOTFILES_REPOSITORY_PATH
-  unset _SYMLINKED_FILE_PATH
 
   if is_debian; then
     update_git_repository "$(dirname "$ZSH_AUTOSUGGESTIONS_CONFIGURATION_PATH")" "zsh-autosuggestions"
@@ -545,81 +499,47 @@ man() {
 
 uninstall_dotfiles() {
   echo "Uninstalling dotfiles..."
-  find "${HOME}" -type l -ilname "*dotfiles*" -exec rm -fv {} \;
-
-  if is_wsl; then
-    sudo rm -fv /etc/wsl.conf
+  if ! _DOTFILES_REPOSITORY_PATH="$(resolve_dotfiles_repository_path)"; then
+    unset _DOTFILES_REPOSITORY_PATH
+    return 1
   fi
+
+  _UNINSTALL_RET=0
+  if is_command_available "make"; then
+    make -C "${_DOTFILES_REPOSITORY_PATH}" unlink || _UNINSTALL_RET=$?
+  else
+    "${_DOTFILES_REPOSITORY_PATH}/scripts/dotfiles.sh" unlink || _UNINSTALL_RET=$?
+  fi
+  unset _DOTFILES_REPOSITORY_PATH
+  if [ "${_UNINSTALL_RET}" -ne 0 ]; then
+    unset _UNINSTALL_RET
+    return 1
+  fi
+  unset _UNINSTALL_RET
+  return 0
 }
 
 install_dotfiles() {
-  SOURCE_PATH="$(readlink -f "${1}")"
-  if [ ! -d "${SOURCE_PATH}" ]; then
-    echo "Source path (${SOURCE_PATH}) doesn't exists."
+  if [ ! -d "${1-}" ]; then
+    echo "Source path (${1-}) doesn't exist."
     return 1
   fi
+  SOURCE_PATH="$(cd "${1}" && pwd -P)" || return 1
 
   echo "Setting up dotfiles from source directory: ${SOURCE_PATH}..."
-
-  # Skills are linked as a whole directory below, not file by file
-  find "${SOURCE_PATH}" -type f -path "*/\.*" -not -name ".gitignore" -not -path "*/\.github/*" -not -path "*/\.git/*" -not -path "*/\.agents/skills/*" -not -name ".*.swp" >tmp
-  INSTALL_DOTFILES_RET_CODE=0
-  while IFS= read -r file; do
-    # Strip the ${SOURCE_PATH} prefix from the file path
-    file_base_path="${file##"${SOURCE_PATH}/"}"
-    file_path="${HOME}/${file_base_path}"
-    echo "File to link: ${file}. File base path: ${file_base_path}. Target file path: ${file_path}"
-
-    # CI runner images ship default shell files (.bashrc, .profile) in the
-    # home directory. Nobody owns them, so remove them instead of refusing.
-    if is_ci && [ -f "${file_path}" ] && [ ! -L "${file_path}" ]; then
-      echo "${file_path} is a runner default. Removing it..."
-      rm -fv "${file_path}"
-    fi
-
-    if ! symlink_file "${file}" "${file_path}"; then
-      INSTALL_DOTFILES_RET_CODE=1
-      break
-    fi
-  done <tmp
-  rm tmp
-  if [ "${INSTALL_DOTFILES_RET_CODE}" -ne 0 ]; then
-    unset INSTALL_DOTFILES_RET_CODE
+  _INSTALL_RET=0
+  if is_command_available "make"; then
+    make -C "${SOURCE_PATH}" link || _INSTALL_RET=$?
+  else
+    "${SOURCE_PATH}/scripts/dotfiles.sh" link || _INSTALL_RET=$?
+  fi
+  unset SOURCE_PATH
+  if [ "${_INSTALL_RET}" -ne 0 ]; then
+    unset _INSTALL_RET
     return 1
   fi
-  unset INSTALL_DOTFILES_RET_CODE
-
-  symlink_file "${SOURCE_PATH}/gitignore" "${HOME}/.gitignore" || return 1
-
-  # Generic agents load skills from:
-  # ~/.agents/skills
-  symlink_file "${SOURCE_PATH}/.agents/skills" "${HOME}/.agents/skills" || return 1
-
-  # Antigravity CLI loads skills from:
-  # ~/.gemini/antigravity-cli/skills
-  # ~/.gemini/skills
-  symlink_file "${SOURCE_PATH}/.agents/skills" "${HOME}/.gemini/skills" || return 1
-
-  # Claude Code loads skills from:
-  # ~/.claude/skills
-  symlink_file "${SOURCE_PATH}/.agents/skills" "${HOME}/.claude/skills" || return 1
-
-  WSL_CONFIGURATION_FILE_PATH="/etc/wsl.conf"
-  if is_wsl && [ -e "${WSL_CONFIGURATION_FILE_PATH}" ]; then
-    sudo cp -fv "${HOME}/.config/wsl/wsl.conf" "${WSL_CONFIGURATION_FILE_PATH}"
-  fi
-  unset WSL_CONFIGURATION_FILE_PATH
-
-  if is_macos; then
-    # We don't need to do this on Linux because the VS Code settings path on Linux is already ${HOME}/.config/Code/User/settings.json
-    echo "Setting up Visual Studio Code settings"
-    symlink_file "${HOME}/.config/Code/User/settings.json" "${HOME}/Library/Application Support/Code/User/settings.json"
-
-    echo "Setting up iTerm2"
-    symlink_file "${HOME}/.config/iTerm2/DynamicProfiles/Default.json" "${HOME}/Library/Application Support/iTerm2/DynamicProfiles/Default.json"
-  fi
-
-  unset SOURCE_PATH
+  unset _INSTALL_RET
+  return 0
 }
 
 read_symlink_destination_path() {

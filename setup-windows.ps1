@@ -71,14 +71,14 @@ function Install-Chocolatey-Package {
 function Initialize-VSCode {
     Write-Output "Initializing Visual Studio Code"
 
-    $VsCodeConfigSourcePath = ".\.config\Code\User\settings.json"
+    $VsCodeConfigSourcePath = ".\packages\vscode\.config\Code\User\settings.json"
     $VsCodeConfigDestinationPath = "$Env:APPDATA\Code\User\settings.json"
     Write-Output "Creating a symbolic link to the VS Code configuration files. Source: $VsCodeConfigSourcePath, destination: $VsCodeConfigDestinationPath..."
     New-Item -Force -ItemType SymbolicLink -Path $VsCodeConfigDestinationPath -Value $VsCodeConfigSourcePath
 }
 
 function Install-VSCode-Extension {
-    Get-Content ".\.config\ferrarimarco-dotfiles\vs-code\extensions.txt" | ForEach-Object {
+    Get-Content ".\packages\vscode\.config\ferrarimarco-dotfiles\vs-code\extensions.txt" | ForEach-Object {
         & "code" --force --install-extension $_
         Confirm-Return-Code
     }

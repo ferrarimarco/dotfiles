@@ -5,14 +5,14 @@
   "notifications": true,
   "permissions": {
     "allow": [
-      "command(nix flake check)",
-      "command(git status)",
+      "command(git branch -a)",
+      "command(git branch)",
       "command(git diff)",
       "command(git ls-files)",
-      "command(git branch -a)",
+      "command(git status)",
       "command(grep)",
-      "command(git branch)",
-      "command(ls)"
+      "command(ls)",
+      "command(nix flake check)"
     ]
   }
 }
