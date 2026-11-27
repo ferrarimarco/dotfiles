@@ -55,3 +55,10 @@
   at launch; the documentation of Claude Code 2.1.311 lists no tool that renames
   a session): once the session's theme is settled and the name is still the
   default, suggest the rename once.
+- The agent receives no figure for its context usage (observed on Claude Code
+  2.1.326: none appears in the context; the documentation shows usage through
+  `/context` and the status line), so do not estimate a session's size. A
+  compaction summary in the context is the one sign of a long session the agent
+  sees: at the next unit boundary, offer the fresh session again even if an
+  earlier offer was declined. Give its prompt in a fenced block to paste after
+  `/clear <name>`, where the name labels the closed session for `/resume`.

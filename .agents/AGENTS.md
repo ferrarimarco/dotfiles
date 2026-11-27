@@ -26,8 +26,11 @@
   what each option costs.
 - **Hand work over with its review path:** a step presented for review ends with
   its files in reading order (paths linked) and the gates that remain (tests,
-  lint, commit proposal, review, push, verification), so the reader never has to
-  ask where to look or what comes next.
+  lint, commit proposal, review, push, verification).
+- **Offer a fresh session at a unit boundary:** when the approved work has no
+  step or gate left and the next item can start from the project's files alone,
+  say so once per boundary and give its prompt (the item, the files to read
+  first, its gates), offering first to record what only this session knows.
 - **Tone:** concise, direct, and professional, without filler or unnecessary
   apologies.
 - **Show file paths in text:** chat UIs collapse `file://` Markdown links to the
@@ -319,12 +322,9 @@ These apply to the commands the agent runs as well as to the scripts it writes.
 
 ### Terminology
 
-- Don't use GCP as an acronym for Google Cloud in natural-language text; write
-  Google Cloud.
+- Write Google Cloud, not GCP, in natural-language text.
 - **Say the literal thing:** avoid metaphor and flourish ("a dial worth
-  turning", "earns its keep", "X is king") where a direct phrase works ("a
-  parameter worth varying", "this still matters", "preferred", "most
-  effective").
+  turning") where a direct phrase works ("a parameter worth varying").
 
 ### Markdown
 
@@ -337,9 +337,8 @@ These apply to the commands the agent runs as well as to the scripts it writes.
   not `# 1. Heading` or `## 2.1 Heading`); the numbered procedure steps of a
   skill are the exception.
 - **Use standard Markdown in chat replies:** reserve artifact-only widget syntax
-  (such as `carousel` slide blocks) for artifact files, and use standard
-  headings, lists, and fenced code blocks in direct chat responses so the chat
-  renderer does not break.
+  (such as `carousel` slide blocks) for artifact files, so the chat renderer
+  does not break.
 
 ## Technical stack preferences
 
