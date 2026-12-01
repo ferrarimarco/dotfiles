@@ -62,10 +62,13 @@ Analyze the diff to determine:
 - **Description**: One-line summary of what changed (present tense, imperative
   mood). The whole subject, including type and scope, must not exceed 50
   characters.
-- **Body**: when needed, keep it concise and explain why the change is made (the
-  problem, root cause, or constraint) rather than restating what the diff shows.
-  Wrap every line, bullet points included, at 72 characters, and use a bulleted
-  list for several distinct but related changes.
+- **Body**: none when the subject says it all. Otherwise one short paragraph,
+  about 60 words at most: the problem or constraint the diff does not show, with
+  the occurrence that exposed it (what failed, and where). Leave out what the
+  diff shows, the review or investigation that found the problem, bookkeeping
+  the diff carries (closed todo items, updated tables), and test or apply
+  results, which belong in the proposal unless the repository defines a trailer
+  for them. Wrap every line at 72 characters.
 - **Footers**: reference issues after an empty line: `Closes #123`, `Refs #456`.
   Keep hash issue references (`#123`, `owner/repo#123`), footer keywords, and
   lines starting with a word or hyphenated token followed by a colon and a space

@@ -160,10 +160,10 @@ Write:
   after the lead; a longer one moves its detail to a skill reference. In a
   skill, keep the reason to a clause.
 - **Leave the session out:** its narrative, figures, dates, and hosts go in the
-  plan's rationale column and the commit message. A behavior seen in a run is
-  looked up in the tool's source or documentation first: one stated there is
-  cited as read there, and only an undocumented one is labeled as observed, in a
-  parenthetical naming the version and the check that confirms it.
+  plan's rationale column. A behavior seen in a run is looked up in the tool's
+  source or documentation first: one stated there is cited as read there, and
+  only an undocumented one is labeled as observed, in a parenthetical naming the
+  version and the check that confirms it.
 - **Merge before adding:** search the destination and the global instructions
   for overlapping or interacting rules, and read the destination section whole.
   A rule on a directive or topic the section already covers merges into that

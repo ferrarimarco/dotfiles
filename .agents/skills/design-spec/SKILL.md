@@ -25,10 +25,11 @@ a software architect and product manager would.
 3. **Identify Edge Cases:** surface edge cases, security risks, scalability
    bottlenecks, and negative user experiences.
 4. **Record Rejected Alternatives:** when choosing between competing approaches,
-   record the rejected options and the constraint that ruled them out so the
-   trade-off is not re-litigated later.
-5. **Be Concise and Focused:** state each problem or invariant once without
-   repeating it in the solution or migration plan, omit file-by-file
+   record each rejected option in one line with the constraint that ruled it
+   out, so the trade-off is not re-litigated later.
+5. **Be Concise and Focused:** write the design in the present tense, without
+   dated decisions or review rounds. State each problem or invariant once
+   without repeating it in the solution or migration plan, omit file-by-file
    inventories, and do not repeat command flags defined earlier. Give each
    component's detail one home; an overview names a component in one line and
    defers to its section.

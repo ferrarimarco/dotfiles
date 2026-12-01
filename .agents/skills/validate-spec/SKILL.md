@@ -43,6 +43,11 @@ assurance engineer would.
    maintained elsewhere (such as prompts, workflows, configs, or schemas in the
    repository or a companion one) are linked rather than duplicated inline,
    where copies drift.
+5. **Check for Excess:** flag text that restates another section or a linked
+   artifact, narrates how the design evolved, or records the history of reviews
+   and rollouts. Close such a finding by rewriting or deleting the text it
+   concerns, and a completeness finding by the shortest addition that answers
+   it.
 
 ## Workflow
 

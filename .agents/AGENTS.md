@@ -98,11 +98,12 @@
   included. Make all edits first and format once, or re-read after formatting
   (or match ignoring indentation), and match table content by name rather than
   padded cell text.
-- **Comments carry the reason, not the instance:** a variable's or default's
-  comment says why it exists and what the value means; hostnames, dates,
-  incident references, and values the code or the tool already states belong in
-  the project's docs or todo items, maintained once. Identifiers a pin needs to
-  stay readable (the release tag beside a commit SHA) are the exception.
+- **Committed text carries the reason and state, not the instance:** a comment
+  says why a value exists and what it means, a page what is and what to do.
+  Dates, incidents, and review rounds get a clause in the commit body or the
+  project's history page; run evidence goes in the report. Comments also omit
+  hostnames and values the code or tool states. Identifiers a pin needs to stay
+  readable (the release tag beside a commit SHA) are the exception.
 
 ### Safety
 
@@ -140,11 +141,9 @@
 - **Propose commits before executing:** always load the global `git-commit`
   skill (`~/.agents/skills/git-commit/SKILL.md`) before drafting messages or
   committing; a repository-local commit skill supplements rather than replaces
-  it. Present the commit split and full messages, keeping commit and changelist
-  descriptions concise and focused on why the change is needed rather than
-  cataloging the diff, and wait for approval: a plan approval covers edits,
-  never the commit, even when the plan ends with a commit step or late in a long
-  session.
+  it. Present the commit split and full messages, and wait for approval: a plan
+  approval covers edits, never the commit, even when the plan ends with a commit
+  step or late in a long session.
 - **Offer a fresh-subagent review on non-trivial changes before pushing:**
   before pushing a change for review, or a new patchset that resolves review
   comments and touches logic, control flow, permissions, or multi-step
