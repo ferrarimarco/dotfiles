@@ -21,7 +21,9 @@ a software architect and product manager would.
    unambiguously.
 2. **Challenge Assumptions:** ask why a feature is needed, what alternatives
    were considered, how it fits system constraints, and whether it is one
-   instance of a wider capability worth generalizing at small extra cost.
+   instance of a wider capability worth generalizing at small extra cost. When a
+   component is kept for a stated purpose, read whether each tool in its path
+   delivers that purpose before specifying it.
 3. **Identify Edge Cases:** surface edge cases, security risks, scalability
    bottlenecks, and negative user experiences.
 4. **Record Rejected Alternatives:** when choosing between competing approaches,

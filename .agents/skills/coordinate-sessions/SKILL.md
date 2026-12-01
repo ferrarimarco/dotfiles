@@ -33,6 +33,10 @@ other sessions in the same repository, and tell peers what they need to know.
   from the fixed tip or holds the apply.
 - A peer's report that its run carried your change means verify on the hosts
   that the change took effect, not re-apply.
+- Set finished work aside on a branch, not in a stash: every session and
+  worktree of the repository shares the one stash list, and a dropped entry
+  survives only as an unreachable commit. Before deleting set-aside work, move
+  the facts only it holds to the page that owns them.
 
 ## Runs That Read the Working Tree
 
@@ -146,6 +150,13 @@ requirement: sessions that share the main checkout follow the other sections.
   `git range-diff` that each comes through with its sources unchanged (generated
   output may legitimately differ), sending the replaced range and the new tip to
   the peers before moving the branch.
+- A mixed reset that takes a peer's commit off the branch (so the peer can amend
+  it) leaves that commit's changes in the shared checkout as modified and
+  untracked files, and Git refuses the later fast-forward over them. Compare
+  each leftover with the commit (`git diff <commit> -- <path>` for a tracked
+  file; for an untracked one, `git hash-object <path>` against
+  `git rev-parse <commit>:<path>`), restore the tracked ones that match, and
+  delete an untracked one only on the user's word.
 - A rewrite prepared in a worktree lands on the branch in the primary worktree
   with `git reset --keep <new tip>`, after confirming that `HEAD` is still the
   expected old tip: it updates only the files the rewrite changed, leaves other
