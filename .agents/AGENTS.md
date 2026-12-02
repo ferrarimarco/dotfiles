@@ -100,8 +100,8 @@
   padded cell text.
 - **Committed text carries the reason and state, not the instance:** a comment
   says why a value exists and what it means, a page what is and what to do.
-  Dates, incidents, and review rounds get a clause in the commit body or the
-  project's history page; run evidence goes in the report. Comments also omit
+  Dates and incidents get a clause in the commit body or the project's archive
+  or changelog; run evidence goes in the chat report. Comments also omit
   hostnames and values the code or tool states. Identifiers a pin needs to stay
   readable (the release tag beside a commit SHA) are the exception.
 

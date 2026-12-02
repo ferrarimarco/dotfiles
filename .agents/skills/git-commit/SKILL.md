@@ -130,9 +130,9 @@ commit without a terminal, read
 - One logical change per commit.
 - **Offer the fold first for a follow-up to an unpushed commit**: when a change
   belongs to the unit of a commit that is not pushed, propose folding it in (a
-  fixup commit and an autosquash), with a new commit as the alternative. A fold
-  below a peer's commit replays that commit, so it first needs the agreement the
-  guidance for coordinating sessions in a shared checkout asks for.
+  fixup commit and an autosquash), with a new commit as the alternative. When a
+  peer's commit sits above the target, a fold replays it, and the guidance for
+  coordinating sessions in a shared checkout decides instead.
 - **Lint a commit that adds files before offering the push** when the
   repository's linter reads tracked files only: the pre-commit lint never saw
   them, so the commit's own lint run is the first, and a finding there is fixed
