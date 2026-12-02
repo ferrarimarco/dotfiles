@@ -1,18 +1,28 @@
 {
+  "allowNonWorkspaceAccess": true,
   "colorScheme": "tokyo night",
-  "enableTelemetry": false,
-  "model": "Gemini 3.5 Flash (Medium)",
+  "model": "Gemini 4 Neon (High)",
   "notifications": true,
   "permissions": {
     "allow": [
+      "command(docker image)",
+      "command(echo)",
+      "command(git --version)",
       "command(git branch -a)",
       "command(git branch)",
+      "command(git config)",
       "command(git diff)",
+      "command(git log)",
       "command(git ls-files)",
+      "command(git show)",
       "command(git status)",
       "command(grep)",
       "command(ls)",
+      "command(man git-update-index)",
       "command(nix flake check)"
     ]
-  }
+  },
+  "trustedWorkspaces": [
+    "/home/ferrarimarco/workspaces/home-lab"
+  ]
 }
