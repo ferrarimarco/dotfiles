@@ -76,11 +76,20 @@ requirement: sessions that share the main checkout follow the other sections.
 - To land, rebase onto the local default branch, rerun the checks the rebase
   invalidated (rebuild generated output instead of merging it by hand), and hand
   over `git merge --ff-only <branch>`, to run in the checkout that holds the
-  default branch, by the user or by a session started there. The session does
-  not move the default branch itself, by any command: Git's branch commands
-  refuse a branch that another worktree holds, a harness may confine the
-  session's Git to its worktree, and a direct ref update (`git update-ref`)
-  leaves that checkout's index and files behind the branch.
+  default branch, by the user or by a session started there, which includes a
+  session that started in that checkout and created the worktree itself. A
+  session that the harness started in the worktree does not move the default
+  branch itself, by any command: Git's branch commands refuse a branch that
+  another worktree holds, a harness may confine the session's Git to its
+  worktree, and a direct ref update (`git update-ref`) leaves that checkout's
+  index and files behind the branch.
+- Before handing over the fast-forward merge, read the working tree of the
+  checkout that holds the default branch: Git stops a merge when uncommitted
+  changes there overlap the files it updates (`git-merge(1)`, pre-merge checks).
+  Compare them (`git -C <checkout> status --short`) with the branch's paths
+  (`git diff --name-only <default branch> HEAD`), and settle with the session
+  that holds the overlap which lands first, since the later one rebases and
+  rebuilds generated output; never stash or move its changes.
 - Never complete a refused local operation another way, whether by a direct ref
   update or through the remote: a push to the remote default branch from the
   worktree bypasses the local default branch and the user's approval of the
@@ -132,6 +141,16 @@ requirement: sessions that share the main checkout follow the other sections.
 
 ## History Rewrites
 
+- When `git status` reports a rebase in progress (a detached `HEAD`, unmerged
+  paths) that this session did not start, a peer is rewriting in the shared
+  checkout: the working tree holds an intermediate state of the replay, so two
+  reads of one file can disagree. Run no command that writes to the checkout,
+  read `git reflog` for the range being rewritten, and ask the peer for the
+  replaced range and the new tip.
+- A peer that announces a rewrite below a commit you have not created yet goes
+  first: an uncreated commit needs no replay, and a build made on the old tip
+  stays valid when the trees are equal
+  (`git rev-parse <old tip>^{tree} <new tip>^{tree}`).
 - After another session rewrites history, verify your commits before building on
   them: use the reflog to find the commits they replace, and compare patches and
   messages with `git range-diff <old base>..<old tip> <new base>..<new tip>`,
@@ -161,6 +180,8 @@ requirement: sessions that share the main checkout follow the other sections.
   with `git reset --keep <new tip>`, after confirming that `HEAD` is still the
   expected old tip: it updates only the files the rewrite changed, leaves other
   local and staged changes in place, and aborts when one of those files has
-  local changes (save the diff first in that case). A mixed reset plus
+  local changes (save the diff first in that case; when the local changes are
+  the new tip's own content, so that `git diff <new tip> -- <paths>` prints
+  nothing, restore those paths first). A mixed reset plus
   `git restore -- <paths>` also works, but it rewrites the shared index and
   unstages peers' changes.

@@ -105,7 +105,9 @@ commit without a terminal, read
   approval. Give each proposed commit an identifier unique across the
   repositories in the proposal (for example, `H1` and `D1`) so partial approvals
   are unambiguous; when the user reviews commits one at a time, an approval
-  covers only the commit under review: create it and stop.
+  covers only the commit under review: create it and stop. Say where the change
+  sits (the working tree of which checkout, a worktree, or a branch) and the
+  command that shows it.
 - **Stage the exact paths of the approved commit**: never stage a directory
   wholesale when it may contain generated output or another session's work, and
   confirm the staged diff stat matches the proposal before committing: compare
@@ -123,16 +125,24 @@ commit without a terminal, read
   finds a failure too late, and may only check the last commit of a batch while
   CI checks all the pushed commits. When the linter configuration changes,
   validate all the unpushed commits against it before pushing.
+- **Push in two steps around a linter change that older commits fail**: the
+  alternative to rewording those commits, where CI lints only the commits of a
+  pushed range, with the configuration at its tip. The commits below the change
+  go out first, in a push that ends below the change. Let that push's lint run
+  complete before the next push: a concurrency group with `cancel-in-progress`
+  cancels it when a newer run for the same ref starts (workflow syntax
+  reference, `concurrency`), and the range then gets no verdict.
 - **Wait for running verification gates**: if approval to commit arrives while a
   verification gate (linter, build, test suite) is still running, execute the
   commit only after the gate passes, and report the gate verdict together with
   the commit result.
 - One logical change per commit.
 - **Offer the fold first for a follow-up to an unpushed commit**: when a change
-  belongs to the unit of a commit that is not pushed, propose folding it in (a
-  fixup commit and an autosquash), with a new commit as the alternative. When a
-  peer's commit sits above the target, a fold replays it, and the guidance for
-  coordinating sessions in a shared checkout decides instead.
+  belongs to the unit of a commit that the remote tip does not contain (read the
+  tip first), propose folding it in (a fixup commit and an autosquash), with a
+  new commit as the alternative. When a peer's commit sits above the target, a
+  fold replays it, and the guidance for coordinating sessions in a shared
+  checkout decides instead.
 - **Lint a commit that adds files before offering the push** when the
   repository's linter reads tracked files only: the pre-commit lint never saw
   them, so the commit's own lint run is the first, and a finding there is fixed
