@@ -70,11 +70,11 @@ dotfiles.
 - `ansible-developer`: Develop Ansible roles and playbooks.
 - `git-commit`: Execute Git commit with conventional commit message.
 - `github-actions-developer`: Develop GitHub Actions workflows with pinned
-  actions, gates an untrusted branch cannot edit, bounded checkouts, and one run
-  per commit.
+  actions, gates an untrusted branch cannot edit, bounded checkouts, one run per
+  commit, and GitHub Pages deployments.
 - `nix-developer`: Develop declarative Nix and NixOS configurations.
-- `prometheus-developer`: Develop Prometheus alerting rules and the PromQL
-  behind them.
+- `prometheus-developer`: Develop Prometheus alerting rules, the PromQL behind
+  them, and Alertmanager notification templates.
 - `shell-developer`: Develop POSIX shell, Bash, and Zsh scripts.
 - `systemd-developer`: Develop and debug systemd units, timers, sandboxing, and
   watchdogs.

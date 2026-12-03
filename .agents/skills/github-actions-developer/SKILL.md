@@ -7,15 +7,16 @@ description: >-
   a `uses:` reference, a `pull_request` or `pull_request_target` trigger, OIDC
   token claims such as `job_workflow_ref`, repository rulesets, `fetch-depth`, a
   CI job that diffs a pull request against its base, a workflow's triggers or
-  path filters, or duplicate runs and the cost of a workflow.
+  path filters, duplicate runs and the cost of a workflow, an environment's
+  protection rules, or a GitHub Pages deployment and its publishing source.
 license: MIT
 ---
 
 # GitHub Actions Developer
 
 Write workflows whose third-party code is pinned, whose gates an untrusted
-branch cannot edit, whose checkouts fetch only the history the job reads, and
-that run once per commit.
+branch cannot edit, whose checkouts fetch only the history the job reads, that
+run once per commit, and that publish a GitHub Pages site from a workflow.
 
 ## Pin Actions
 
@@ -46,6 +47,14 @@ on a standalone branch or `pull_request` run resolves to that branch or
   for `HEAD`, without trailing slashes, skipping the restore when none match),
   so paths added on the branch are removed while absent paths do not abort the
   command.
+- An environment's protection rules (a deployment branch policy, required
+  reviewers) bind only the jobs that name that environment, and the name sits in
+  the workflow file the branch edits. Before calling one the gate of a
+  deployment, read what else the target checks: `actions/deploy-pages` lets a
+  job name another environment (its readme at v5.0.1, "Security
+  Considerations"), and the same readme says the Pages API validates the ref
+  claim of the job's OIDC token, so only a run from a branch shows what is
+  refused.
 
 ## Bound Checkout Depth to the Commits the Diff Reads
 
@@ -83,3 +92,8 @@ requests and `HEAD~1` parentless on `push`) and omits `origin/<base>`.
   and read job and step durations from the REST jobs endpoint of several runs,
   since one run may be the cold-cache case (`gh run view --json jobs` has job
   times but no step times at gh 2.23.0).
+
+## Publish GitHub Pages from a Workflow
+
+Read [references/pages.md](references/pages.md) before moving a GitHub Pages
+site from a branch source to a workflow deployment.

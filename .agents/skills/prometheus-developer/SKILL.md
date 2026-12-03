@@ -1,19 +1,24 @@
 ---
 name: prometheus-developer
 description: >-
-  Develop and debug Prometheus alerting rules and the PromQL behind them. Use
-  when writing, reviewing, or debugging an alert rule, a `for` clause, an alert
-  expression, an exporter metric such as `node_systemd_unit_state`, a promtool
-  rule unit test, or an alert that never fires or flaps, and when a plan needs
-  an alert for a systemd unit, a timer, or a probe.
+  Develop and debug Prometheus alerting rules, the PromQL behind them, and the
+  Alertmanager templates and routes that deliver them. Use when writing,
+  reviewing, or debugging an alert rule, a `for` clause, an alert expression, an
+  exporter metric such as `node_systemd_unit_state`, a promtool rule unit test,
+  or an alert that never fires or flaps, when verifying rules after a deploy or
+  a reload, when a plan needs an alert for a systemd unit, a timer, or a probe,
+  and when writing or testing an Alertmanager notification template, a
+  receiver's message, or a route, or when alert messages are hard to read or
+  fail to send.
 license: MIT
 ---
 
 # Prometheus Developer
 
-Write alert rules that fire on the failure they are for. Each rule below names a
-failure a plain state check misses and the expression shape or the test that
-catches it.
+Write alert rules that fire on the failure they are for, confirm that the
+running server evaluates them, and send notifications that still report a
+failure of their own path. Each rule below names a failure a plain state check
+misses and the expression shape or the test that catches it.
 
 ## Alerts on systemd Units
 
@@ -59,3 +64,20 @@ catches it.
   with each constant moved: every copy must fail. In the expanding notation
   `_xN` is N missing samples and `axN` is N+1 samples, which decides where the
   first sample lands.
+
+## Rules on a Running Server
+
+- **A reloaded group reports `unknown` until its first evaluation:** a reload
+  restarts only the groups whose definition changed, and a restarted group waits
+  for its evaluation slot, up to one interval, before it evaluates: until then
+  the rules API returns `health: unknown` for each of its rules (read in
+  `rules/manager.go`, `rules/group.go`, and `rules/alerting.go` at 3.15.0).
+  Verify a deployed rule with a bounded wait on its health, not with one read
+  after the reload.
+
+## Notifications
+
+Read
+[references/notification-templates.md](references/notification-templates.md)
+before writing or testing an Alertmanager message template, or changing the
+route of an alert about the notification path itself.

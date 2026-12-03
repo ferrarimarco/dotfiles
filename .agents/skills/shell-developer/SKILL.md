@@ -57,3 +57,10 @@ behavior that passes a first test and fails later.
   and the cleanup never runs; only an explicit `exit` inside the function still
   sees them (observed on Bash 5.2 and 5.3). Keep the trap's variables global, or
   run the cleanup and `trap - EXIT` before returning.
+
+## Locale
+
+- **`sort` orders by the locale:** under a locale such as `en_US.UTF-8` it can
+  place `.github/x` after `config/y` (`sort(1)`, the warning); set `LC_ALL=C` on
+  a `sort` whose output is compared with a literal list or with another tool's
+  order.

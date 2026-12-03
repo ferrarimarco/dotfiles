@@ -46,7 +46,15 @@ apply, compare each service's pinned image with its running container's image
 (`docker inspect --format '{{.Config.Image}}'`) and state which containers the
 apply will upgrade. A string match is conclusive only for digest pins: with a
 tag (or `pull_policy: always`), run `docker compose pull` first, then
-`docker compose --dry-run up` to see which containers it would recreate.
+`docker compose --dry-run up` to see which containers it would recreate. To
+predict it without pulling, compare each image's local digest
+(`docker image inspect --format '{{.RepoDigests}}'`) with the registry's
+(`docker buildx imagetools inspect <image> --format '{{.Manifest.Digest}}'`):
+equal digests mean the pull brings nothing (observed with Docker 29.10 and
+Buildx 0.39 on images pulled by tag; an image with no repository digest proves
+nothing). `docker compose --dry-run pull` does not answer it: its dry-run client
+only resolves the reference, so it reports a pull either way
+(`pkg/dryrun/dryrunclient.go` at Compose 5.8.1).
 
 A deploy after a gap can also carry a major version bump of a service: read its
 release notes against the deployed configuration first. A migrator that rewrites
