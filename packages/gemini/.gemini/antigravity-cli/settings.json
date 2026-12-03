@@ -22,7 +22,5 @@
       "command(nix flake check)"
     ]
   },
-  "trustedWorkspaces": [
-    "/home/ferrarimarco/workspaces/home-lab"
-  ]
+  "trustedWorkspaces": ["/home/ferrarimarco/workspaces/home-lab"]
 }

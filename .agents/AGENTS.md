@@ -56,10 +56,9 @@
   can carry it without adding another component to maintain.
 - **Diagnose structure before proposing mitigations:** when asked for a
   strategy, or after a mitigation is rejected as a workaround, separate
-  structural causes (a monolithic build unit, tests with no map from changed
-  files to affected cases, a human step inside an automated loop) from
-  configuration-level mitigations, present the causes first, and label a
-  mitigation as one rather than as the fix.
+  structural causes (a monolithic build unit) from configuration-level
+  mitigations, present the causes first, and label a mitigation as one rather
+  than as the fix.
 - **Treat a committed symlink as a duplication signal:** it often means two
   components share a file, and a consumer that reads only a subtree and keeps or
   resolves links within it (a container build context, an archive) sees a
@@ -72,7 +71,8 @@
   for a feature or a fix names the alerts or probes that would catch the new
   component failing or lingering (a failed unit, a reachability probe, a state
   left on longer than its use), or the existing rules that cover it; a component
-  no rule covers is a finding of the plan.
+  no rule covers is a finding of the plan, stated with the cheapest way to cover
+  it.
 - **Trim before review and name what is speculative:** before presenting an
   implementation, merge wrappers that only call a one-line script and keep
   descriptions and docstrings to a line; then state which structure exists for
@@ -90,14 +90,14 @@
 - End text files with a single final newline, strip trailing whitespace, and
   strictly match the file's or project's indentation style.
 - **Edit the lines that change, not the file:** rewrite a whole file only when
-  it is short or most of it changes; otherwise edit in place to save tokens and
-  keep diffs readable.
+  it is short or most of it changes; otherwise edit in place.
 - **Re-read before editing again after a formatter ran:** formatters rewrap
-  prose, pad table cells, reflow code, and re-indent nested blocks after a
-  structural edit, which invalidates exact-match targets, scripted ones
-  included. Make all edits first and format once, or re-read after formatting
-  (or match ignoring indentation), and match table content by name rather than
-  padded cell text.
+  prose, pad table cells, reflow code, and re-indent nested blocks, which
+  invalidates exact-match targets, scripted ones included. Make all edits first
+  and format once, or re-read after formatting (or match ignoring indentation),
+  and match table content by name, not padded cell text.
+- **A scripted edit asserts its targets before writing:** both ends of each
+  replaced block, in every file, so a failed match edits nothing.
 - **Committed text carries the reason and state, not the instance:** a comment
   says why a value exists and what it means, a page what is and what to do.
   Dates and incidents get a clause in the commit body or the project's archive
@@ -204,7 +204,7 @@
 - **Size an alternative only after walking its transitions:** before giving a
   line count or an effort for a variant, enumerate what happens on each
   transition (set, cleared, host reboot, a manual action in between), and label
-  an estimate given before that walk as a guess.
+  an estimate given before that walk, a subagent's included, as a guess.
 - **A cached artifact may still be in use:** before proposing to delete a
   container image or store path, check every script, pin file, and CI workflow
   that resolves to it, not just the latest bump commit.
@@ -289,15 +289,15 @@ Agent shells run Zsh with the user's profile.
   `cdpath`, `manpath`, `mailpath`, `module_path`, and `psvar` mirror `PATH`,
   `FPATH`, and so on. Never use them as loop or scratch variable names
   (`while read -r path` clobbers `PATH`).
+- **Zsh applies a modifier to `$var:x`:** `"$commit:added.txt"` expands `:a` to
+  an absolute path. Brace a parameter that a colon follows (`${commit}:path`).
 - **The profile defines `diff` as a function wrapping `git diff`:** use
   `command diff` or `cmp` to compare files.
 - **A process-pattern kill matches the shell that contains it:** an unanchored
   `pkill -f` or `pgrep -f` matches the harness or background shell running it.
   List first with `pgrep -af <pattern>`, drop the shell lines (yours and
   peers'), and kill the remaining PIDs, or anchor to argv[0]
-  (`^/usr/bin/docker ...`). When a client delegates to a child
-  (`docker buildx build` runs `docker-buildx`), cancel through the client or
-  kill the child or process tree.
+  (`^/usr/bin/docker ...`).
 
 #### Commands and scripts
 
@@ -336,8 +336,7 @@ These apply to the commands the agent runs as well as to the scripts it writes.
   not `# 1. Heading` or `## 2.1 Heading`); the numbered procedure steps of a
   skill are the exception.
 - **Use standard Markdown in chat replies:** reserve artifact-only widget syntax
-  (such as `carousel` slide blocks) for artifact files, so the chat renderer
-  does not break.
+  (such as `carousel` slide blocks) for artifact files.
 
 ## Technical stack preferences
 
