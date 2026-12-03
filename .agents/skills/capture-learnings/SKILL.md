@@ -1,12 +1,14 @@
 ---
 name: capture-learnings
 description: >-
-  Distill durable lessons from the current session and saved memories into
-  version-controlled agent configuration: global and project AGENTS.md files and
-  skills, promoting graduated memories, transferring the project state they hold
-  to the project's knowledge base, and removing them afterward. Use when the
-  user asks to capture learnings, improve agent instructions or skills, promote
-  or clean up memories, or invokes `/capture-learnings`.
+  Distill durable lessons from the current session, or from several sessions
+  that one of them collects, and saved memories into version-controlled agent
+  configuration: global and project AGENTS.md files and skills, promoting
+  graduated memories, transferring the project state they hold to the project's
+  knowledge base, and removing them afterward. Use when the user asks to capture
+  learnings, improve agent instructions or skills, promote or clean up memories,
+  or invokes `/capture-learnings`, and when a peer session asks this one for its
+  capture plan.
 license: MIT
 ---
 
@@ -28,6 +30,10 @@ written to a destination.
 - [ ] 8. Apply, format, and lint until clean
 - [ ] 9. Review (non-trivial changes), then test skill procedure changes
 ```
+
+When the user asks one session to collect the learnings of several, or a peer
+session asks this one for its capture plan, read
+[references/multi-session.md](references/multi-session.md) first.
 
 ## 1. Resolve the Configuration Layout
 
@@ -70,6 +76,8 @@ Review the conversation, this capture run included, for:
 - statements the agent made and later corrected or disproved (an attribution, a
   count off the wrong listing, a "nothing changed"), with the check that would
   have caught each one first;
+- sentences on how a tool behaves that the session wrote into committed pages,
+  which step 6 verifies like a new rule;
 - detection and recovery gaps: an incident monitoring missed or caught late, or
   a recovery a runbook step would have shortened (note whether the check existed
   before the fix, since a check added with the fix never saw the real failure);
@@ -153,26 +161,26 @@ where the run was working, and adds a bullet only when none covers that check.
 
 Write:
 
-- **Shape:** a bold lead, then the condition and the action, and nothing the
-  lead does not describe. Add at most one parenthetical example. In an
-  always-loaded file (an `AGENTS.md`, `CLAUDE.md`) add the mechanism only when
-  the action looks wrong without it, and keep the rule within about 40 words
-  after the lead; a longer one moves its detail to a skill reference. In a
-  skill, keep the reason to a clause.
+- **Shape:** a bold lead where the target's bullets carry one, then the
+  condition and the action, and nothing the lead does not describe. Add at most
+  one parenthetical example. In an always-loaded file (an `AGENTS.md`,
+  `CLAUDE.md`) add the mechanism only when the action looks wrong without it,
+  and keep the rule within about 40 words after the lead; a longer one moves its
+  detail to a skill reference. In a skill, keep the reason to a clause.
 - **Leave the session out:** its narrative, figures, dates, and hosts go in the
   plan's rationale column. A behavior seen in a run is looked up in the tool's
   source or documentation first: one stated there is cited as read there, and
   only an undocumented one is labeled as observed, in a parenthetical naming the
   version and the check that confirms it.
-- **Merge before adding:** search the destination and the global instructions
-  for overlapping or interacting rules, and read the destination section whole.
-  A rule on a directive or topic the section already covers merges into that
-  bullet when its bold lead still describes the merged text, and gets its own
-  bullet otherwise. An accreted section gets a rewrite instead of a new bullet;
-  tighten what the edit makes redundant, and move out, in the same plan, a rule
-  of that section that fails the step 5 test for its file. Resolve a
-  contradiction with an existing rule, or a term reused with another meaning,
-  before the plan, by default in the new rule.
+- **Merge before adding:** search the destination, the other skills, and the
+  global instructions for overlapping or interacting rules, and read the
+  destination section whole. A rule on a directive or topic the section already
+  covers merges into that bullet when its bold lead still describes the merged
+  text, and gets its own bullet otherwise. An accreted section gets a rewrite
+  instead of a new bullet; tighten what the edit makes redundant, and move out,
+  in the same plan, a rule of that section that fails the step 5 test for its
+  file. Resolve a contradiction with an existing rule, or a term reused with
+  another meaning, before the plan, by default in the new rule.
 - **Check the neighbor:** print the bullet that will follow the insertion. One
   that opens with a positional reference ("The same rule", "the bullet above")
   binds to whatever precedes it, so insert elsewhere or give it a self-contained
@@ -181,7 +189,9 @@ Write:
   after, and run the size check of its repository's linter when there is one. A
   net reduction is a valid outcome. An edit that leaves a file over the ceiling
   its repository's linter enforces includes, in the same plan, the merge, move,
-  or deletion that brings it back under.
+  or deletion that brings it back under. An edit that takes a file past the size
+  where the linter asks for structure (a contents section) adds that structure
+  in the same plan, instead of routing the lesson to another file.
 
 Verify:
 
@@ -194,9 +204,10 @@ Verify:
   role's documented decision).
 - Propose a workaround only after checking the tool for a native option.
 - Write a tendency as a tendency, with how to check the specific case, and a
-  consequence inferred from verified parts as an inference ("can", not "does");
-  gate a provider- or topology-specific check (such as separate credential and
-  billing accounts) on the condition where it applies, never as a universal.
+  consequence inferred from verified parts as an inference ("can", not "does"),
+  after reading the rest of the cited page for a passage that refutes it; gate a
+  provider- or topology-specific check (such as separate credential and billing
+  accounts) on the condition where it applies, never as a universal.
 - Scope steps with a token or time cost (subagent passes) to the cases where
   they pay off.
 - Test the rule against its motivating example and the neighboring case the next
@@ -228,6 +239,8 @@ Present the plan in this format and wait for approval:
 | ------ | ------ | --------- |
 
 ### Task types no skill covers
+
+### Total word change
 ````
 
 - Each lesson appears under one file. A move is a hunk in the source and one in
@@ -235,6 +248,8 @@ Present the plan in this format and wait for approval:
 - The row of a hunk that extends a bullet states that the bold lead still
   describes the merged text, and whether the rule is an absolute or a tendency
   with its check.
+- The plan closes with the total word change across its files: per-file ceilings
+  do not bound the configuration tree.
 
 ## 8. Apply the Approved Plan
 

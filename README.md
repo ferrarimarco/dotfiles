@@ -91,7 +91,7 @@ dotfiles.
 
 #### Workflow
 
-- `capture-learnings`: Distill durable lessons from the current session and
+- `capture-learnings`: Distill durable lessons from one or several sessions and
   saved memories into version-controlled agent instructions and skills, and
   transfer project state out of memories.
 - `coordinate-sessions`: Work beside other agent sessions in the same checkout

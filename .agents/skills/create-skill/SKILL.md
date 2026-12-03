@@ -148,8 +148,9 @@ Change only what explains the failure, preferring tightening or removing lines.
 When the change widens what the skill covers, verify that the description
 triggers on every task the body now covers, reconcile the purpose statement,
 directives, and workflow steps, and keep the repository's registration (such as
-a catalog entry) aligned. Read what the test subagents did, not only what they
-produced:
+a catalog entry) aligned. Search the other skills and the instruction files for
+a rule on the same action, and resolve a contradiction in the same edit. Read
+what the test subagents did, not only what they produced:
 
 - drop instructions that send the model on unproductive work;
 - a reference file no run opens is unneeded or its pointer does not say when to
