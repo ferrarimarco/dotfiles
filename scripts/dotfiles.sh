@@ -66,9 +66,9 @@ is_ci() {
   [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]
 }
 
-is_ci_runner_default_shell_file() {
+is_ci_runner_default_file() {
   case "$1" in
-  .bash_logout | .bash_profile | .bashrc | .profile | .zlogin | .zlogout | .zshenv | .zshrc)
+  .bash_logout | .bash_profile | .bashrc | .gitconfig | .profile | .zlogin | .zlogout | .zshenv | .zshrc)
     return 0
     ;;
   *)
@@ -685,8 +685,9 @@ reconcile_and_link_file() {
 
   normalize_json_arrays "${repo_file}" || return 1
 
-  # CI runner images ship default shell startup files (.bashrc, .profile) in $HOME.
-  if is_ci && [ "${target_abs}" = "${HOME}" ] && is_ci_runner_default_shell_file "${target_rel}" &&
+  # CI runner images ship default shell startup files (.bashrc, .profile) and,
+  # on macOS, a global Git configuration in $HOME.
+  if is_ci && [ "${target_abs}" = "${HOME}" ] && is_ci_runner_default_file "${target_rel}" &&
     [ -f "${target_file}" ] && [ ! -L "${target_file}" ]; then
     echo "Removing CI runner default file: ${target_file}"
     rm -f "${target_file}" || return 1
