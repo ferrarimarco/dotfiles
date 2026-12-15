@@ -73,16 +73,18 @@ requirement: sessions that share the main checkout follow the other sections.
   base the worktree on the remote default branch, which lacks the commits that
   wait unpushed on the local one. Fast-forward or rebase onto the local default
   branch before editing.
-- To land, rebase onto the local default branch, rerun the checks the rebase
-  invalidated (rebuild generated output instead of merging it by hand), and hand
-  over `git merge --ff-only <branch>`, to run in the checkout that holds the
-  default branch, by the user or by a session started there, which includes a
-  session that started in that checkout and created the worktree itself. A
-  session that the harness started in the worktree does not move the default
-  branch itself, by any command: Git's branch commands refuse a branch that
-  another worktree holds, a harness may confine the session's Git to its
-  worktree, and a direct ref update (`git update-ref`) leaves that checkout's
-  index and files behind the branch.
+- To land, rebase onto the local default branch (with `--fork-point` when a
+  rewrite replaced the commit the branch forks from, as the section on history
+  rewrites describes), rerun the checks the rebase invalidated (rebuild
+  generated output instead of merging it by hand), and hand over
+  `git merge --ff-only <branch>`, to run in the checkout that holds the default
+  branch, by the user or by a session started there, which includes a session
+  that started in that checkout and created the worktree itself. A session that
+  the harness started in the worktree does not move the default branch itself,
+  by any command: Git's branch commands refuse a branch that another worktree
+  holds, a harness may confine the session's Git to its worktree, and a direct
+  ref update (`git update-ref`) leaves that checkout's index and files behind
+  the branch.
 - Before handing over the fast-forward merge, read the working tree of the
   checkout that holds the default branch: Git stops a merge when uncommitted
   changes there overlap the files it updates (`git-merge(1)`, pre-merge checks).
@@ -155,9 +157,22 @@ requirement: sessions that share the main checkout follow the other sections.
   them: use the reflog to find the commits they replace, and compare patches and
   messages with `git range-diff <old base>..<old tip> <new base>..<new tip>`,
   whose `=` rows mean identical patch, message, and author. When you are the one
-  rewriting, state the replaced range and the new tip in your reply, and send
-  them to the peers where the harness allows it: their notes and messages carry
-  the old hashes.
+  rewriting, state the replaced range, the new tip, and each branch that forks
+  from the replaced range in your reply, and send them to the peers where the
+  harness allows it: their notes and messages carry the old hashes.
+- A branch that forks from a replaced commit is rebased with
+  `git rebase --fork-point <default branch>`, in the worktree that holds it: Git
+  looks for the fork point among the default branch's past tips in its reflog
+  and replays only the commits after it. Without the option, the rebase replays
+  the replaced commits too: those the rewrite changed conflict, and those it
+  dropped come back (`git-rebase(1)`, on recovering from an upstream rebase).
+  First run `git merge-base --fork-point <default branch>` and list
+  `git log --oneline <fork point>..HEAD`. When the list lacks a commit of the
+  branch (one that was once a tip of the default branch, which the rebase would
+  drop without a message), or the command prints nothing (the fork commit was
+  never a tip, or its reflog entry expired) and the option would silently act as
+  a plain rebase, name the parent of the branch's first own commit instead:
+  `git rebase --onto <default branch> <parent>`.
 - Before reporting that a peer's commit introduced a defect, read what that
   commit did to the file (`git diff <commit>^! -- <path>`): a diff of the
   working tree against the tip locates the fix, not the culprit, and an amend
