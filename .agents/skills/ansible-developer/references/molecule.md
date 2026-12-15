@@ -68,12 +68,16 @@ Read before writing, running, or debugging a Molecule test.
   validated with cheaper checks. A tagged task that scoped runs
   (`--tags <x>,untagged`) must still run also gets the `always` tag, since any
   tag removes it from `untagged`.
-- **A tag scope reaches the verify playbook too** (read in
+- **A tag scope reaches the prepare and verify playbooks too** (the
+  provisioner's options, `tags` included, go to every playbook: read in
   `provisioner/ansible_playbook.py` at Molecule 26.9): a scope without
-  `untagged` skips an untagged assertion and the step passes. Tag each assertion
-  `always`, and since a scoped converge covers the selected parts only,
-  condition it on its part being in scope (`'all'` or the part's tag in
-  `ansible_run_tags`, and that tag not in `ansible_skip_tags`).
+  `untagged` skips an untagged assertion and the step passes, and skips an
+  untagged prepare task, so an assertion that runs anyway can find its fixture
+  missing. Tag each assertion `always`, and since a scoped converge covers the
+  selected parts only, condition it on its part being in scope: `'all'` or the
+  part's tag in `ansible_run_tags` (`'untagged'` for a part whose tasks carry no
+  tag), and that tag not in `ansible_skip_tags`. A prepare task that such an
+  assertion needs gets the `always` tag too.
 
 ## What a Passing Test Leaves Unproven
 
