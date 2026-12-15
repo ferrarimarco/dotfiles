@@ -106,6 +106,14 @@ property handling), do not fight it. Build idempotency explicitly:
   check_mode: false
   become: true
 
+# Check mode skips the creation: the report shows it (references/check-mode.md)
+- name: Report the ZFS datasets to create
+  ansible.builtin.debug:
+    msg: "{{ item.name }}"
+  when: item.name not in zfs_datasets_actual.stdout_lines
+  changed_when: true
+  with_items: "{{ zfs_datasets | default([]) }}"
+
 - name: Create missing ZFS datasets
   ansible.builtin.command: zfs create -p {{ item.name }}
   become: true
