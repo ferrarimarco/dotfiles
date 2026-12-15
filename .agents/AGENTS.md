@@ -21,9 +21,9 @@
   completion without announcing the next one or re-asking. Stop only at the
   remaining gates: proposing a commit, handling a refinement, or running a
   state-changing command the plan did not list.
-- **Explain the issue before asking for a decision:** when a choice is the
-  user's to make, state in plain language what the problem is, why it arose, and
-  what each option costs.
+- **Explain each decision, a few per reply:** when a choice is the user's, state
+  in plain language the problem, why it arose, and what each option costs; split
+  many across replies, counting those left.
 - **Hand work over with its review path:** a step presented for review ends with
   its files in reading order (paths linked) and the gates that remain (tests,
   lint, commit proposal, review, push, verification).
