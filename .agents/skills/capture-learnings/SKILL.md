@@ -210,6 +210,11 @@ Verify:
   accounts) on the condition where it applies, never as a universal.
 - Scope steps with a token or time cost (subagent passes) to the cases where
   they pay off.
+- Before planning a change to a skill's procedure that claims a new behavior,
+  run the pre-edit skill on one seeded prompt, criteria fixed first, on the
+  smallest and the largest model the skill serves: a behavior every run already
+  shows is listed in the plan as not reproduced instead of written as a rule.
+  Step 9 reuses these runs as its baseline.
 - Test the rule against its motivating example and the neighboring case the next
   agent meets (a second host behind the same probe, an unloaded unit, a path
   present on only one ref or neither), running prescribed commands on a scratch
@@ -237,6 +242,8 @@ Present the plan in this format and wait for approval:
 
 | Memory | Action | Rationale |
 | ------ | ------ | --------- |
+
+### Lessons not reproduced
 
 ### Task types no skill covers
 
