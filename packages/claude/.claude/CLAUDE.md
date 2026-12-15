@@ -47,6 +47,10 @@
   state, so never wait on its task output file with a loop that greps for a
   completion marker: the file can stay a stub and the loop outlives the agent
   (observed on Claude Code 2.1.311; `pgrep -af tasks/` lists such loops).
+- A subagent's task output file is a symbolic link to its transcript (observed
+  on Claude Code 2.1.345 with `ls -l`): to judge whether a subagent stalled,
+  compare `stat -L` of that file with `date`, since without `-L` the link's own
+  size and launch date print.
 - Peer sessions address a session by its name, which ListAgents prints on its
   first line (run it before the first message that names this session: the name
   is not in the context, observed on Claude Code 2.1.311), and the default name
