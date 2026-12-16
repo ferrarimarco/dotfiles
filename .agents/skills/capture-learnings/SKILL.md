@@ -177,10 +177,12 @@ Write:
   destination section whole. A rule on a directive or topic the section already
   covers merges into that bullet when its bold lead still describes the merged
   text, and gets its own bullet otherwise. An accreted section gets a rewrite
-  instead of a new bullet; tighten what the edit makes redundant, and move out,
-  in the same plan, a rule of that section that fails the step 5 test for its
-  file. Resolve a contradiction with an existing rule, or a term reused with
-  another meaning, before the plan, by default in the new rule.
+  instead of a new bullet; tighten what the edit makes redundant without
+  dropping active failure signatures, recovery commands, or routing qualifiers,
+  and move out, in the same plan, a rule of that section that fails the step 5
+  test for its file. Resolve a contradiction with an existing rule—including the
+  destination's opening scope/workflow and skills that delegate to it—or a term
+  reused with another meaning, before the plan, by default in the new rule.
 - **Check the neighbor:** print the bullet that will follow the insertion. One
   that opens with a positional reference ("The same rule", "the bullet above")
   binds to whatever precedes it, so insert elsewhere or give it a self-contained
@@ -208,18 +210,19 @@ Verify:
   after reading the rest of the cited page for a passage that refutes it; gate a
   provider- or topology-specific check (such as separate credential and billing
   accounts) on the condition where it applies, never as a universal.
-- Scope steps with a token or time cost (subagent passes) to the cases where
-  they pay off.
+- Scope steps and CLI flags with a token, time, or workspace cost (subagent
+  passes) to the cases where they pay off.
 - Before planning a change to a skill's procedure that claims a new behavior,
   run the pre-edit skill on one seeded prompt, criteria fixed first, on the
   smallest and the largest model the skill serves: a behavior every run already
   shows is listed in the plan as not reproduced instead of written as a rule.
   Step 9 reuses these runs as its baseline.
 - Test the rule against its motivating example and the neighboring case the next
-  agent meets (a second host behind the same probe, an unloaded unit, a path
-  present on only one ref or neither), running prescribed commands on a scratch
-  fixture when practical; scope down or state the boundary of a rule that
-  silences, deletes, reports, or breaks more than its example.
+  agent meets (a path or relative argument resolved against another ref or
+  workspace), running prescribed commands on a scratch fixture when practical;
+  verify each prescribed command's required preconditions and ordering relative
+  to checks that depend on it, and scope down or state the boundary of a rule
+  that silences, deletes, reports, or breaks more than its example.
 - Keep rules for the public dotfiles generic: no internal hostnames, URLs,
   package names, identifiers, or wrapper-specific output tokens.
 
